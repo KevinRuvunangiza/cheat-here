@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { TbArrowRight } from "react-icons/tb";
 import { stagger, fadeUp } from "../../animations/variants";
 import { MANIFESTO_LINES, TEAM, STATS } from "../../data/aboutData";
-import FadeUp from "../ui/FadeUp";
+import FadeUp from "../ui/Fadeup";
 import TeamCard from "../ui/TeamCard";
 
 // ─── Manifesto Block ──────────────────────────────────────────────────────────

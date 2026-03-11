@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { stagger } from "../../animations/variants";
-import { FEATURES } from "../../data/LandingData";
-import FadeUp from "../ui/FadeUp";
+import { FEATURES } from "../../data/landingData";
+import FadeUp from "../ui/Fadeup";
 import FeatureTile from "../ui/FeatureTile";
 
 export default function Arsenal() {
