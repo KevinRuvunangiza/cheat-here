@@ -128,7 +128,7 @@ export default function About() {
                   fontFamily: "ui-monospace, monospace",
                 }}
               >
-                About the Monolith
+                About Monolith
               </span>
             </div>
           </FadeUp>

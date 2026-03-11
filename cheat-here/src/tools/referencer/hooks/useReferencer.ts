@@ -90,6 +90,36 @@ export function useReferencer() {
     }
   }, []);
 
+  const handleCopyAll = useCallback(async () => {
+    if (citations.length === 0) return;
+
+    // Sort alphabetically by plainText (first author surname sorts naturally)
+    const sorted = [...citations].sort((a, b) =>
+      a.plainText.localeCompare(b.plainText, "en", { sensitivity: "base" })
+    );
+
+    const combined = sorted.map((c) => c.plainText).join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(combined);
+      setCopiedId(-999); // Sentinel value — "copy all" state
+      setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      setError("Clipboard access denied.");
+    }
+  }, [citations]);
+  // Called by useMagicSearch on success. Pre-fills the form + opens it.
+
+  const handleMagicResult = useCallback(
+    (prefill: CitationFormData, detectedType: SourceType) => {
+      setSelectedType(detectedType);
+      setFormData(prefill);
+      setIsFormVisible(true); // Open form so user can review/edit before generating
+      setError(null);
+    },
+    []
+  );
+
   const toggleForm = useCallback(() => {
     setIsFormVisible((p) => !p);
     setError(null);
@@ -108,12 +138,15 @@ export function useReferencer() {
     sourceTypes: SOURCE_TYPES,
     // Actions
     setSelectedStyle,
+    setError,
     handleTypeChange,
     handleFieldChange,
     handleGenerate,
     handleDelete,
     handleCopy,
     handleCopyInline,
+    handleCopyAll,
+    handleMagicResult,
     toggleForm,
   };
 }

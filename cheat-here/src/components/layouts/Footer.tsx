@@ -39,7 +39,7 @@ export default function Footer() {
             whileHover={{ color: "rgba(255,255,255,0.6)" }}
             transition={{ duration: 0.15 }}
           >
-            <TbBrandGithub size={16} />
+            {/* <TbBrandGithub size={16} /> */}
           </motion.a>
           <span
             className="text-[11px]"

@@ -67,7 +67,7 @@ export default function ReferencerPage() {
               lineHeight: 1.6,
             }}
           >
-            Instant, flawless citations. Harvard, APA, IEEE — formatted perfectly
+            Instant, flawless citations. Harvard, APA, IEEE, IIE formatted perfectly
             before your lecturer even opens the doc.
           </p>
         </motion.div>
