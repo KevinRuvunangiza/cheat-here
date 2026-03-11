@@ -1,7 +1,9 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import type { CitationFormData, GeneratedCitation, SourceType, StyleKey } from "../Types";
 import { generateCitation } from "../engine/CitationEngine";
 import { SOURCE_TYPES } from "../config/Sourcetypes";
+import { useAuth } from "../../../context/AuthContext";
+import { saveCitation, loadCitations, deleteCitation } from "../../../lib/citation";
 
 // ─── Initial State ────────────────────────────────────────────────────────────
 
@@ -32,13 +34,49 @@ function buildEmptyForm(type: SourceType): CitationFormData {
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useReferencer() {
-  const [selectedStyle, setSelectedStyle] = useState<StyleKey>(DEFAULT_STYLE);
-  const [selectedType, setSelectedType] = useState<SourceType>(DEFAULT_SOURCE_TYPE);
-  const [formData, setFormData] = useState<CitationFormData>(buildEmptyForm(DEFAULT_SOURCE_TYPE));
-  const [citations, setCitations] = useState<GeneratedCitation[]>([]);
-  const [isFormVisible, setIsFormVisible] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const { user } = useAuth();
+
+  const [selectedStyle,  setSelectedStyle]  = useState<StyleKey>(DEFAULT_STYLE);
+  const [selectedType,   setSelectedType]   = useState<SourceType>(DEFAULT_SOURCE_TYPE);
+  const [formData,       setFormData]       = useState<CitationFormData>(buildEmptyForm(DEFAULT_SOURCE_TYPE));
+  const [citations,      setCitations]      = useState<GeneratedCitation[]>([]);
+  const [isFormVisible,  setIsFormVisible]  = useState(false);
+  const [error,          setError]          = useState<string | null>(null);
+  const [copiedId,       setCopiedId]       = useState<number | null>(null);
+  const [isSyncing,      setIsSyncing]      = useState(false);
+
+  // Track the previous user id so we know when auth actually changes
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  // ── Load citations from DB whenever the user changes ─────────────────────
+
+  useEffect(() => {
+    const prevId = prevUserIdRef.current;
+    const currId = user?.id ?? null;
+
+    // Skip the very first render cycle before auth has resolved (undefined → null/id)
+    if (prevId === undefined) {
+      prevUserIdRef.current = currId;
+      return;
+    }
+
+    // Same user — nothing to do
+    if (prevId === currId) return;
+
+    prevUserIdRef.current = currId;
+
+    if (currId) {
+      // User just signed in — load their saved citations
+      setIsSyncing(true);
+      loadCitations(currId).then((loaded) => {
+        setCitations(loaded);
+        setIsSyncing(false);
+      });
+    } else {
+      // User just signed out — clear citations
+      setCitations([]);
+    }
+  }, [user]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -55,20 +93,42 @@ export function useReferencer() {
     []
   );
 
-  const handleGenerate = useCallback(() => {
+  const handleGenerate = useCallback(async () => {
     setError(null);
     const result = generateCitation(selectedStyle, selectedType, formData);
     if (!result) {
       setError("Please fill in all required fields (Author, Year, Title).");
       return;
     }
+
+    // Optimistically add to local state immediately
     setCitations((prev) => [result, ...prev]);
     setIsFormVisible(false);
-  }, [selectedStyle, selectedType, formData]);
 
-  const handleDelete = useCallback((id: number) => {
+    // Persist to DB if logged in (fire-and-forget, silent on error)
+    if (user) {
+      const dbId = await saveCitation(user.id, result, selectedStyle);
+      if (dbId) {
+        // Attach the DB uuid so we can delete it later
+        setCitations((prev) =>
+          prev.map((c) => (c.id === result.id ? { ...c, dbId } : c))
+        );
+      }
+    }
+  }, [selectedStyle, selectedType, formData, user]);
+
+  const handleDelete = useCallback(async (id: number) => {
+    // Find the citation before removing it (we need dbId for DB delete)
+    const citation = citations.find((c) => c.id === id);
+
+    // Optimistic local remove
     setCitations((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+
+    // Delete from DB if it has a dbId
+    if (citation?.dbId) {
+      await deleteCitation(citation.dbId);
+    }
+  }, [citations]);
 
   const handleCopy = useCallback(async (citation: GeneratedCitation) => {
     try {
@@ -83,7 +143,7 @@ export function useReferencer() {
   const handleCopyInline = useCallback(async (citation: GeneratedCitation) => {
     try {
       await navigator.clipboard.writeText(citation.inlineCitation);
-      setCopiedId(citation.id * -1); // Negative id = inline copied
+      setCopiedId(citation.id * -1);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
       setError("Clipboard access denied.");
@@ -93,28 +153,25 @@ export function useReferencer() {
   const handleCopyAll = useCallback(async () => {
     if (citations.length === 0) return;
 
-    // Sort alphabetically by plainText (first author surname sorts naturally)
     const sorted = [...citations].sort((a, b) =>
       a.plainText.localeCompare(b.plainText, "en", { sensitivity: "base" })
     );
-
     const combined = sorted.map((c) => c.plainText).join("\n\n");
 
     try {
       await navigator.clipboard.writeText(combined);
-      setCopiedId(-999); // Sentinel value — "copy all" state
+      setCopiedId(-999);
       setTimeout(() => setCopiedId(null), 2500);
     } catch {
       setError("Clipboard access denied.");
     }
   }, [citations]);
-  // Called by useMagicSearch on success. Pre-fills the form + opens it.
 
   const handleMagicResult = useCallback(
     (prefill: CitationFormData, detectedType: SourceType) => {
       setSelectedType(detectedType);
       setFormData(prefill);
-      setIsFormVisible(true); // Open form so user can review/edit before generating
+      setIsFormVisible(true);
       setError(null);
     },
     []
@@ -134,6 +191,8 @@ export function useReferencer() {
     isFormVisible,
     error,
     copiedId,
+    isSyncing,
+    isLoggedIn: !!user,
     // Derived
     sourceTypes: SOURCE_TYPES,
     // Actions

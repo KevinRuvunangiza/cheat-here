@@ -64,6 +64,7 @@ export type SourceType = CitationFormData["type"];
 
 export interface GeneratedCitation {
   id: number;
+  dbId?: string;         // Supabase uuid — present only for saved (logged-in) citations
   type: SourceType;
   icon: string;
   html: string;          // Rich text with <i> tags for display
