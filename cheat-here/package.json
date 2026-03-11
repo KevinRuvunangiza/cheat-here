@@ -11,6 +11,7 @@
     "client": "vite"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.99.1",
     "@tailwindcss/vite": "^4.2.1",
     "cheerio": "^1.2.0",
     "cors": "^2.8.6",

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/layouts/Navbar";
 import Footer from "./components/layouts/Footer";
 import Hero from "./components/sections/Hero";
@@ -21,6 +22,7 @@ function LandingPage() {
 
 export default function App() {
   return (
+    <AuthProvider>
     <BrowserRouter>
       <div
         className="min-h-screen"
@@ -54,5 +56,6 @@ export default function App() {
         </div>
       </div>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
