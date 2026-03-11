@@ -1,20 +1,18 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { parseInput, KIND_LABELS, KIND_ICONS } from "../lib/inputParser";
 import type {
-    LookupResponse,
-    LookupSuccess,
-    MagicSearchState,
-    InputKind,
+  LookupResponse,
+  LookupSuccess,
+  SearchResponse,
+  BookSearchResult,
+  MagicSearchState,
+  InputKind,
 } from "../lib/magicSearch.types";
 import type { CitationFormData, SourceType } from "../Types";
 
-// In development, Vite proxies /api → Express on :3001 (see vite.config.ts).
-// In production, frontend and backend share the same origin, so this is empty.
-// Override with VITE_API_BASE in .env.local if you deploy them separately.
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
 // ─── Response → CitationFormData mapper ──────────────────────────────────────
-// Bridges the normalised API response into the exact shape useReferencer expects.
 
 function mapToFormData(data: LookupSuccess): CitationFormData {
   const today = new Date();
@@ -22,7 +20,6 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
   const month = today.toLocaleString("en-ZA", { month: "long" });
   const year = today.getFullYear().toString();
 
-  // Access date — backend may pre-fill these for websites; we always have a fallback
   const ext = data as LookupSuccess & {
     dayAccessed?: string;
     monthAccessed?: string;
@@ -43,7 +40,6 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
         city: data.city ?? "",
         isOrg: data.isOrg ?? false,
       };
-
     case "Journal Article":
       return {
         type: "Journal Article",
@@ -56,7 +52,6 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
         pageNumbers: data.pageNumbers ?? "",
         isOrg: false,
       };
-
     case "YouTube":
       return {
         type: "YouTube",
@@ -69,7 +64,6 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
         yearAccessed,
         isOrg: data.isOrg ?? true,
       };
-
     case "PDF":
       return {
         type: "PDF",
@@ -84,8 +78,6 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
         yearAccessed,
         isOrg: data.isOrg ?? false,
       };
-
-    // Website — also the safe fallback
     default:
       return {
         type: "Website",
@@ -104,9 +96,7 @@ function mapToFormData(data: LookupSuccess): CitationFormData {
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 interface UseMagicSearchOptions {
-  /** Called when lookup succeeds — updates the form in useReferencer */
   onSuccess: (formData: CitationFormData, detectedType: SourceType) => void;
-  /** Called on any error so the window can surface it */
   onError?: (message: string) => void;
 }
 
@@ -116,46 +106,92 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
     status: "idle",
     detectedKind: null,
     error: null,
+    searchResults: [],
   });
 
   const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ── Input change — run the parser in real-time (no debounce needed, it's sync)
-
-  const handleQueryChange = useCallback((value: string) => {
-    setQuery(value);
-
-    if (!value.trim()) {
-      setState({ status: "idle", detectedKind: null, error: null });
-      return;
-    }
-
-    const parsed = parseInput(value);
-    setState({
-      status: parsed ? "detecting" : "idle",
-      detectedKind: parsed?.kind ?? null,
-      error: null,
-    });
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, []);
 
-  // ── Submit — fire the API call
-
-  const handleSubmit = useCallback(async () => {
-    const parsed = parseInput(query);
-
-    if (!parsed) {
-      const msg = "Couldn't detect the input type. Try a full URL, ISBN, DOI, or YouTube link.";
-      setState((s) => ({ ...s, status: "error", error: msg }));
-      onError?.(msg);
-      return;
-    }
-
-    // Cancel any in-flight request
+  const runBookSearch = useCallback(async (title: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setState({ status: "fetching", detectedKind: parsed.kind, error: null });
+    setState((s) => ({ ...s, status: "searching", searchResults: [], error: null }));
+
+    try {
+      const url = `${API_BASE}/api/search?title=${encodeURIComponent(title)}`;
+      const res = await fetch(url, { signal: controller.signal });
+      const data: SearchResponse = await res.json();
+
+      if (!data.ok) {
+        setState((s) => ({ ...s, status: "error", error: data.message, searchResults: [] }));
+        return;
+      }
+
+      setState((s) => ({ ...s, status: "results", searchResults: data.results, error: null }));
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setState((s) => ({
+        ...s,
+        status: "error",
+        error: "Cannot reach the API server. Make sure Express is running (npm run dev).",
+        searchResults: [],
+      }));
+    }
+  }, []);
+
+  const handleQueryChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+
+      if (!value.trim()) {
+        abortRef.current?.abort();
+        setState({ status: "idle", detectedKind: null, error: null, searchResults: [] });
+        return;
+      }
+
+      const parsed = parseInput(value);
+      if (!parsed) {
+        setState({ status: "idle", detectedKind: null, error: null, searchResults: [] });
+        return;
+      }
+
+      if (parsed.kind === "book_search") {
+        setState((s) => ({ ...s, status: "detecting", detectedKind: "book_search", error: null }));
+        debounceRef.current = setTimeout(() => {
+          runBookSearch(parsed.normalised);
+        }, 500);
+      } else {
+        setState({
+          status: "detecting",
+          detectedKind: parsed.kind,
+          error: null,
+          searchResults: [],
+        });
+      }
+    },
+    [runBookSearch]
+  );
+
+  const handleSubmit = useCallback(async () => {
+    const parsed = parseInput(query);
+    if (!parsed || parsed.kind === "book_search") return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setState((s) => ({ ...s, status: "fetching", detectedKind: parsed.kind, error: null }));
 
     try {
       const url = `${API_BASE}/api/lookup?kind=${parsed.kind}&value=${encodeURIComponent(parsed.normalised)}`;
@@ -165,17 +201,15 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
         res = await fetch(url, { signal: controller.signal });
       } catch (fetchErr) {
         if ((fetchErr as Error).name === "AbortError") return;
-        // fetch() itself throwing means the server is unreachable
-        const msg =
-          "Cannot reach the API server. Make sure Express is running on port 3001 (npm run dev).";
-        setState({ status: "error", detectedKind: parsed.kind, error: msg });
+        const msg = "Cannot reach the API server. Make sure Express is running (npm run dev).";
+        setState((s) => ({ ...s, status: "error", error: msg }));
         onError?.(msg);
         return;
       }
 
       if (!res.ok && res.status !== 422) {
         const msg = `Server error (${res.status}). Check the Express terminal for details.`;
-        setState({ status: "error", detectedKind: parsed.kind, error: msg });
+        setState((s) => ({ ...s, status: "error", error: msg }));
         onError?.(msg);
         return;
       }
@@ -184,30 +218,69 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
 
       if (!data.ok) {
         const msg = data.message ?? "Lookup failed.";
-        setState({ status: "error", detectedKind: parsed.kind, error: msg });
+        setState((s) => ({ ...s, status: "error", error: msg }));
         onError?.(msg);
         return;
       }
 
       const formData = mapToFormData(data);
-      setState({ status: "done", detectedKind: parsed.kind, error: null });
+      setState((s) => ({ ...s, status: "done", error: null }));
       onSuccess(formData, data.sourceType);
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      // Anything unexpected — JSON parse failure, etc.
       const msg = `Unexpected error: ${(err as Error).message}`;
-      setState({ status: "error", detectedKind: parsed.kind, error: msg });
+      setState((s) => ({ ...s, status: "error", error: msg }));
       onError?.(msg);
     }
   }, [query, onSuccess, onError]);
 
+  const handlePickResult = useCallback(
+    async (result: BookSearchResult) => {
+      if (result.isbn) {
+        setState((s) => ({ ...s, status: "fetching", searchResults: [] }));
+
+        abortRef.current?.abort();
+        const controller = new AbortController();
+        abortRef.current = controller;
+
+        try {
+          const url = `${API_BASE}/api/lookup?kind=isbn&value=${encodeURIComponent(result.isbn)}`;
+          const res = await fetch(url, { signal: controller.signal });
+          const data: LookupResponse = await res.json();
+
+          if (data.ok) {
+            setState((s) => ({ ...s, status: "done", error: null }));
+            onSuccess(mapToFormData(data), "Book");
+            return;
+          }
+        } catch (err) {
+          if ((err as Error).name === "AbortError") return;
+        }
+      }
+
+      // Fallback: use what search gave us directly
+      const formData: CitationFormData = {
+        type: "Book",
+        author: result.authors,
+        pageName: result.title,
+        year: result.year,
+        publisher: result.publisher,
+        city: "",
+        isOrg: false,
+      };
+
+      setState((s) => ({ ...s, status: "done", searchResults: [] }));
+      onSuccess(formData, "Book");
+    },
+    [onSuccess]
+  );
+
   const handleClear = useCallback(() => {
     abortRef.current?.abort();
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     setQuery("");
-    setState({ status: "idle", detectedKind: null, error: null });
+    setState({ status: "idle", detectedKind: null, error: null, searchResults: [] });
   }, []);
-
-  // ── Derived display values
 
   const badge = state.detectedKind
     ? { label: KIND_LABELS[state.detectedKind], icon: KIND_ICONS[state.detectedKind] }
@@ -219,6 +292,7 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
     badge,
     handleQueryChange,
     handleSubmit,
+    handlePickResult,
     handleClear,
   };
 }

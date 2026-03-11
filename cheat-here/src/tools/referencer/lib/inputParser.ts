@@ -33,7 +33,6 @@ export function parseInput(raw: string): ParsedInput | null {
   if (!trimmed) return null;
 
   if (YOUTUBE_RE.test(trimmed)) {
-    // Ensure it's always a full URL for the oembed call
     const normalised = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
     return { kind: "youtube", raw: trimmed, normalised };
   }
@@ -51,21 +50,29 @@ export function parseInput(raw: string): ParsedInput | null {
     return { kind: "url", raw: trimmed, normalised };
   }
 
+  // Anything else — treat as a book title search
+  // Minimum 3 characters to avoid firing on typos
+  if (trimmed.length >= 3) {
+    return { kind: "book_search", raw: trimmed, normalised: trimmed };
+  }
+
   return null;
 }
 
 // ─── Display Labels ───────────────────────────────────────────────────────────
 
 export const KIND_LABELS: Record<InputKind, string> = {
-  isbn:    "ISBN detected",
-  doi:     "DOI detected",
-  youtube: "YouTube video detected",
-  url:     "URL detected",
+  isbn:        "ISBN detected",
+  doi:         "DOI detected",
+  youtube:     "YouTube video detected",
+  url:         "URL detected",
+  book_search: "Searching books…",
 };
 
 export const KIND_ICONS: Record<InputKind, string> = {
-  isbn:    "📘",
-  doi:     "📰",
-  youtube: "📺",
-  url:     "🌐",
+  isbn:        "📘",
+  doi:         "📰",
+  youtube:     "📺",
+  url:         "🌐",
+  book_search: "🔍",
 };
