@@ -1,14 +1,13 @@
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  TbSearch,
-  TbSparkles,
   TbChevronDown,
-  TbChevronUp,
   TbClipboardList,
+  TbCopy,
 } from "react-icons/tb";
 import { useReferencer } from "../hooks/useReferencer";
 import DynamicForm from "./DynamicForm";
 import CitationCard from "./CitationCard";
+import MagicSearchBar from "./MagicSearchBar";
 
 // ─── Mac Traffic Lights ───────────────────────────────────────────────────────
 
@@ -18,46 +17,6 @@ function TrafficLights() {
       <div className="w-3 h-3 rounded-full" style={{ background: "#ff5f57" }} />
       <div className="w-3 h-3 rounded-full" style={{ background: "#febc2e" }} />
       <div className="w-3 h-3 rounded-full" style={{ background: "#28c840" }} />
-    </div>
-  );
-}
-
-// ─── Magic Search Bar ─────────────────────────────────────────────────────────
-
-function MagicSearchBar() {
-  return (
-    <div
-      className="flex items-center gap-2 px-3 h-10 rounded-xl"
-      style={{
-        background: "rgba(255,255,255,0.04)",
-        border: "1px solid rgba(255,255,255,0.08)",
-      }}
-    >
-      <TbSearch size={14} style={{ color: "rgba(255,255,255,0.25)", flexShrink: 0 }} />
-      <input
-        type="text"
-        placeholder="Paste a URL, ISBN, or Book Title to auto-generate..."
-        className="flex-1 bg-transparent text-[12px] outline-none placeholder:text-[rgba(255,255,255,0.2)]"
-        style={{
-          color: "rgba(255,255,255,0.7)",
-          fontFamily: "'DM Sans', sans-serif",
-        }}
-      />
-      <motion.button
-        className="flex items-center gap-1.5 px-3 h-7 rounded-lg text-[11px] font-semibold flex-shrink-0"
-        style={{
-          background: "rgba(255,255,255,0.08)",
-          color: "rgba(255,255,255,0.5)",
-          border: "1px solid rgba(255,255,255,0.1)",
-          fontFamily: "'DM Sans', sans-serif",
-          letterSpacing: "-0.01em",
-          cursor: "not-allowed",
-        }}
-        title="Auto-generate coming soon"
-      >
-        <TbSparkles size={11} />
-        Auto
-      </motion.button>
     </div>
   );
 }
@@ -75,12 +34,15 @@ export default function ReferencerWindow() {
     copiedId,
     sourceTypes: _sourceTypes,
     setSelectedStyle,
+    setError,
     handleTypeChange,
     handleFieldChange,
     handleGenerate,
     handleDelete,
     handleCopy,
     handleCopyInline,
+    handleCopyAll,
+    handleMagicResult,
     toggleForm,
   } = useReferencer();
 
@@ -118,8 +80,15 @@ export default function ReferencerWindow() {
       {/* ── Body ── */}
       <div className="p-4 space-y-3">
 
-        {/* Magic search bar */}
-        <MagicSearchBar />
+        {/* Magic search bar — live */}
+        <MagicSearchBar
+          onSuccess={(formData, detectedType) => {
+            handleMagicResult(formData, detectedType);
+          }}
+          onError={(msg) => {
+            setError(msg);
+          }}
+        />
 
         {/* Toggle form button */}
         <motion.button
@@ -179,6 +148,70 @@ export default function ReferencerWindow() {
         </AnimatePresence>
 
         {/* ── Citation output list ── */}
+
+        {/* Copy All bar — only visible when there are citations */}
+        <AnimatePresence>
+          {citations.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="flex items-center justify-between px-3.5 py-2 rounded-xl"
+              style={{
+                background: "rgba(255,255,255,0.02)",
+                border: "1px solid rgba(255,255,255,0.06)",
+              }}
+            >
+              <span
+                className="text-[11px]"
+                style={{
+                  color: "rgba(255,255,255,0.25)",
+                  fontFamily: "ui-monospace, monospace",
+                }}
+              >
+                {citations.length} reference{citations.length !== 1 ? "s" : ""} · sorted A–Z on copy
+              </span>
+
+              <motion.button
+                onClick={handleCopyAll}
+                className="flex items-center gap-1.5 px-3 h-7 rounded-lg text-[11px] font-semibold"
+                style={{
+                  background:
+                    copiedId === -999
+                      ? "rgba(74,222,128,0.15)"
+                      : "rgba(255,255,255,0.06)",
+                  color:
+                    copiedId === -999 ? "#4ade80" : "rgba(255,255,255,0.5)",
+                  border: `1px solid ${
+                    copiedId === -999
+                      ? "rgba(74,222,128,0.25)"
+                      : "rgba(255,255,255,0.08)"
+                  }`,
+                  fontFamily: "'DM Sans', sans-serif",
+                  transition: "all 0.15s ease",
+                }}
+                whileHover={{
+                  background: "rgba(74,222,128,0.1)",
+                  color: "#4ade80",
+                  borderColor: "rgba(74,222,128,0.2)",
+                }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: 0.12 }}
+              >
+                {copiedId === -999 ? (
+                  <>✓ Copied!</>
+                ) : (
+                  <>
+                    <TbCopy size={12} strokeWidth={2} />
+                    Copy All
+                  </>
+                )}
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <AnimatePresence mode="popLayout">
           {citations.length === 0 && !isFormVisible && (
             <motion.div
