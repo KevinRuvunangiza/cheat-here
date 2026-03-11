@@ -13,8 +13,8 @@ const MOCK_CITATIONS = [
 
 function ReferencerMock() {
   return (
-    <MacWindow title="referencer — untitled.docx" className="w-full max-w-md">
-      <div className="p-4 space-y-3">
+    <MacWindow title="referencer — untitled.docx" className="w-full">
+      <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
         {/* Search bar mock */}
         <div
           className="flex items-center gap-2 px-3 h-8 rounded-lg text-[11px]"
@@ -26,9 +26,9 @@ function ReferencerMock() {
           }}
         >
           <TbFileText size={12} />
-          <span>Paste source URL or DOI...</span>
+          <span className="truncate">Paste source URL or DOI...</span>
           <span
-            className="ml-auto px-1.5 py-0.5 rounded text-[9px]"
+            className="ml-auto px-1.5 py-0.5 rounded text-[9px] flex-shrink-0"
             style={{
               background: "rgba(74,222,128,0.15)",
               color: "#4ade80",
@@ -47,7 +47,7 @@ function ReferencerMock() {
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4 + i * 0.15, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg"
+              className="flex items-start gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-lg"
               style={{
                 background: "rgba(255,255,255,0.03)",
                 border: "1px solid rgba(255,255,255,0.05)",
@@ -55,11 +55,11 @@ function ReferencerMock() {
             >
               <TbQuote size={12} style={{ color: "#4ade80", marginTop: 1, flexShrink: 0 }} />
               <p
-                className="flex-1 text-[11px] leading-relaxed"
+                className="flex-1 text-[10px] sm:text-[11px] leading-relaxed min-w-0"
                 style={{ color: "rgba(255,255,255,0.7)", fontFamily: "ui-monospace, monospace" }}
               >
                 {c.author} ({c.year}).{" "}
-                <span style={{ color: "rgba(255,255,255,0.4)" }}>{c.title}</span>
+                <span style={{ color: "rgba(255,255,255,0.4)" }} className="truncate">{c.title}</span>
               </p>
               <span
                 className="text-[9px] px-1.5 py-0.5 rounded flex-shrink-0"
@@ -126,17 +126,17 @@ export default function Hero() {
         }}
       />
 
-      <div className="relative w-full max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+      <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-12 lg:py-0">
+        <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-center">
 
           {/* ── Copy ── */}
-          <div>
+          <div className="text-center lg:text-left">
             {/* Eyebrow */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-6"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-5 sm:mb-6"
               style={{
                 background: "rgba(74,222,128,0.08)",
                 border: "1px solid rgba(74,222,128,0.18)",
@@ -147,7 +147,7 @@ export default function Hero() {
                 style={{ boxShadow: "0 0 6px #4ade80" }}
               />
               <span
-                className="text-[11px] font-semibold uppercase"
+                className="text-[10px] sm:text-[11px] font-semibold uppercase"
                 style={{
                   color: "#4ade80",
                   letterSpacing: "0.12em",
@@ -163,9 +163,9 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="font-black text-white leading-none mb-6"
+              className="font-black text-white leading-none mb-5 sm:mb-6"
               style={{
-                fontSize: "clamp(44px, 6.5vw, 80px)",
+                fontSize: "clamp(40px, 8vw, 80px)",
                 letterSpacing: "-0.04em",
                 fontFamily: "'DM Sans', sans-serif",
               }}
@@ -192,7 +192,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="text-[16px] leading-relaxed mb-8 max-w-lg"
+              className="text-[15px] sm:text-[16px] leading-relaxed mb-7 sm:mb-8 max-w-lg mx-auto lg:mx-0"
               style={{
                 color: "rgba(255,255,255,0.45)",
                 fontFamily: "'DM Sans', sans-serif",
@@ -209,11 +209,11 @@ export default function Hero() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-wrap items-center gap-3"
+              className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-3"
             >
-              <Link to="/referencer" style={{ textDecoration: "none" }}>
+              <Link to="/referencer" style={{ textDecoration: "none" }} className="w-full sm:w-auto">
                 <motion.div
-                  className="flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-[13px] cursor-pointer"
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-[13px] cursor-pointer w-full sm:w-auto"
                   style={{
                     background: "#4ade80",
                     color: "#030a05",
@@ -232,7 +232,7 @@ export default function Hero() {
 
               <motion.a
                 href="#arsenal"
-                className="flex items-center gap-1.5 px-5 py-3 rounded-xl font-medium text-[13px]"
+                className="flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl font-medium text-[13px] w-full sm:w-auto"
                 style={{
                   background: "rgba(255,255,255,0.05)",
                   color: "rgba(255,255,255,0.7)",
@@ -254,7 +254,7 @@ export default function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.65 }}
-              className="mt-5 text-[11px]"
+              className="mt-5 text-[10px] sm:text-[11px]"
               style={{ color: "rgba(255,255,255,0.2)", fontFamily: "ui-monospace, monospace" }}
             >
               Free forever · No signup required · Harvard, APA, IEEE + more
@@ -266,7 +266,7 @@ export default function Hero() {
             initial={{ opacity: 0, y: 32, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.7, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="relative"
+            className="relative w-full max-w-sm sm:max-w-md mx-auto lg:mx-0"
           >
             <motion.div
               animate={{ y: [0, -10, 0] }}

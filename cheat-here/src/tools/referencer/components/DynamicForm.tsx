@@ -94,12 +94,12 @@ export default function DynamicForm({
   error,
 }: DynamicFormProps) {
   const config = SOURCE_TYPE_CONFIGS[selectedType];
-  const formRecord = formData as unknown as Record<string, unknown>;
+  const formRecord = formData as Record<string, unknown>;
 
   return (
     <div className="space-y-4">
-      {/* ── Row 1: Style + Type selectors ── */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* ── Row 1: Style + Type selectors — stack on xs, side-by-side on sm+ ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <label className="block text-[10px] font-semibold uppercase" style={labelStyle}>
             Reference Style
@@ -176,14 +176,14 @@ export default function DynamicForm({
               );
             }
 
-            // Date-parts field (day / month / year accessed)
+            // Date-parts field — always 3 cols but compact on mobile
             if (field.type === "date-parts") {
               return (
                 <div key={field.key} className="space-y-1.5">
                   <label className="block text-[10px] font-semibold uppercase" style={labelStyle}>
                     {field.label}
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                     <StyledInput
                       value={String(formRecord["dayAccessed"] ?? "")}
                       onChange={(v) => onFieldChange("dayAccessed", v)}

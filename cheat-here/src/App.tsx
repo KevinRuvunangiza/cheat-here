@@ -26,7 +26,7 @@ export default function App() {
     <BrowserRouter>
       <div
         className="min-h-screen"
-        style={{ background: "#08080a", fontFamily: "'DM Sans', sans-serif" }}
+        style={{ background: "#08080a", fontFamily: "'DM Sans', sans-serif", overflowX: "hidden" }}
       >
         {/* Google Fonts */}
         <style>{`

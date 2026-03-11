@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
-import  ReferencerWindow  from "../../src/tools/referencer/components/ReferencerWindow";
+import  ReferencerWindow  from "../tools/referencer/components/ReferencerWindow";
 
 export default function ReferencerPage() {
   return (
-    <section className="relative min-h-screen pt-24 pb-20 px-6">
+    <section className="relative min-h-screen pt-20 sm:pt-24 pb-16 sm:pb-20 px-4 sm:px-6">
       {/* Background glow */}
       <div
         className="absolute pointer-events-none"
@@ -24,7 +24,7 @@ export default function ReferencerPage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-8 text-center"
+          className="mb-6 sm:mb-8 text-center"
         >
           <div
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-4"
@@ -52,7 +52,7 @@ export default function ReferencerPage() {
           <h1
             className="font-black text-white mb-3"
             style={{
-              fontSize: "clamp(32px, 5vw, 56px)",
+              fontSize: "clamp(28px, 6vw, 56px)",
               letterSpacing: "-0.04em",
               fontFamily: "'DM Sans', sans-serif",
             }}
@@ -60,14 +60,14 @@ export default function ReferencerPage() {
             The Referencer
           </h1>
           <p
-            className="text-[15px] max-w-md mx-auto"
+            className="text-[14px] sm:text-[15px] max-w-sm sm:max-w-md mx-auto px-2"
             style={{
               color: "rgba(255,255,255,0.35)",
               fontFamily: "'DM Sans', sans-serif",
               lineHeight: 1.6,
             }}
           >
-            Instant, flawless citations. Harvard, APA, IEEE, IIE formatted perfectly
+            Instant, flawless citations. Harvard, APA, IEEE — formatted perfectly
             before your lecturer even opens the doc.
           </p>
         </motion.div>

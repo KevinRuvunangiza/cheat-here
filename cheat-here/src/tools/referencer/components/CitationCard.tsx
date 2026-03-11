@@ -17,7 +17,7 @@ export default function CitationCard({
   onCopyInline,
   onDelete,
 }: CitationCardProps) {
-  const isCopied = copiedId === citation.id;
+  const isCopied       = copiedId === citation.id;
   const isInlineCopied = copiedId === citation.id * -1;
 
   return (
@@ -33,11 +33,12 @@ export default function CitationCard({
         border: "1px solid rgba(255,255,255,0.07)",
       }}
     >
-      {/* Header row */}
+      {/* Header row — wraps on very small screens */}
       <div
-        className="flex items-center justify-between px-3.5 py-2"
+        className="flex flex-wrap items-center justify-between gap-y-2 px-3 sm:px-3.5 py-2"
         style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
       >
+        {/* Source type label */}
         <div className="flex items-center gap-2">
           <span className="text-[13px]">{citation.icon}</span>
           <span
@@ -52,30 +53,33 @@ export default function CitationCard({
           </span>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1">
-          {/* Inline citation copy */}
+        {/* Actions — inline badge truncates gracefully */}
+        <div className="flex items-center gap-1 ml-auto">
+          {/* Inline citation */}
           <motion.button
             onClick={() => onCopyInline(citation)}
-            className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-medium"
+            className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium max-w-[120px] sm:max-w-none"
             style={{
               background: isInlineCopied ? "rgba(74,222,128,0.12)" : "rgba(255,255,255,0.04)",
               color: isInlineCopied ? "#4ade80" : "rgba(255,255,255,0.35)",
               border: `1px solid ${isInlineCopied ? "rgba(74,222,128,0.2)" : "rgba(255,255,255,0.07)"}`,
               fontFamily: "ui-monospace, monospace",
               transition: "all 0.15s ease",
+              overflow: "hidden",
             }}
             whileTap={{ scale: 0.95 }}
             title="Copy inline citation"
           >
-            <TbBrackets size={11} />
-            {isInlineCopied ? "Copied!" : citation.inlineCitation}
+            <TbBrackets size={11} className="flex-shrink-0" />
+            <span className="truncate">
+              {isInlineCopied ? "Copied!" : citation.inlineCitation}
+            </span>
           </motion.button>
 
           {/* Full copy */}
           <motion.button
             onClick={() => onCopy(citation)}
-            className="w-7 h-7 rounded-md flex items-center justify-center"
+            className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
             style={{
               background: isCopied ? "rgba(74,222,128,0.12)" : "rgba(255,255,255,0.04)",
               border: `1px solid ${isCopied ? "rgba(74,222,128,0.2)" : "rgba(255,255,255,0.07)"}`,
@@ -91,7 +95,7 @@ export default function CitationCard({
           {/* Delete */}
           <motion.button
             onClick={() => onDelete(citation.id)}
-            className="w-7 h-7 rounded-md flex items-center justify-center"
+            className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
             style={{
               background: "rgba(255,255,255,0.04)",
               border: "1px solid rgba(255,255,255,0.07)",
@@ -108,7 +112,7 @@ export default function CitationCard({
       </div>
 
       {/* Citation body */}
-      <div className="px-3.5 py-3">
+      <div className="px-3 sm:px-3.5 py-3">
         <p
           className="text-[12px] leading-relaxed"
           style={{

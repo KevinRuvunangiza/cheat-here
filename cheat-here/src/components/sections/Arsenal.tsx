@@ -6,11 +6,11 @@ import FeatureTile from "../ui/FeatureTile";
 
 export default function Arsenal() {
   return (
-    <section id="arsenal" className="relative py-32 px-6 lg:px-12">
+    <section id="arsenal" className="relative py-20 sm:py-28 lg:py-32 px-4 sm:px-6 lg:px-12">
       <div className="max-w-7xl mx-auto">
 
         {/* Section header */}
-        <FadeUp className="mb-14">
+        <FadeUp className="mb-10 sm:mb-14">
           <div className="flex items-center gap-3 mb-4">
             <div className="h-px w-10" style={{ background: "rgba(255,255,255,0.1)" }} />
             <span
@@ -27,7 +27,7 @@ export default function Arsenal() {
           <h2
             className="font-black text-white mb-3"
             style={{
-              fontSize: "clamp(32px, 4vw, 52px)",
+              fontSize: "clamp(28px, 5vw, 52px)",
               letterSpacing: "-0.04em",
               fontFamily: "'DM Sans', sans-serif",
             }}
@@ -35,7 +35,7 @@ export default function Arsenal() {
             Your Unfair Advantage.
           </h2>
           <p
-            className="text-[16px]"
+            className="text-[15px] sm:text-[16px]"
             style={{ color: "rgba(255,255,255,0.35)", fontFamily: "'DM Sans', sans-serif" }}
           >
             Tools your lecturers hope you&apos;ll never find.
@@ -48,7 +48,7 @@ export default function Arsenal() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-80px" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"
         >
           {FEATURES.map((feature, i) => (
             <FeatureTile key={feature.id} feature={feature} index={i} />

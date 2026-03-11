@@ -9,8 +9,6 @@ import DynamicForm from "./DynamicForm";
 import CitationCard from "./CitationCard";
 import MagicSearchBar from "./MagicSearchBar";
 
-// ─── Mac Traffic Lights ───────────────────────────────────────────────────────
-
 function TrafficLights() {
   return (
     <div className="flex items-center gap-1.5">
@@ -20,8 +18,6 @@ function TrafficLights() {
     </div>
   );
 }
-
-// ─── Window ───────────────────────────────────────────────────────────────────
 
 export default function ReferencerWindow() {
   const {
@@ -48,7 +44,7 @@ export default function ReferencerWindow() {
 
   return (
     <div
-      className="w-full max-w-2xl mx-auto rounded-2xl overflow-hidden"
+      className="w-full rounded-xl sm:rounded-2xl overflow-hidden"
       style={{
         background: "rgba(12, 12, 16, 0.9)",
         backdropFilter: "blur(24px)",
@@ -61,12 +57,12 @@ export default function ReferencerWindow() {
     >
       {/* ── Titlebar ── */}
       <div
-        className="flex items-center px-4 h-10 gap-3"
+        className="flex items-center px-3 sm:px-4 h-10 gap-3"
         style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}
       >
         <TrafficLights />
         <span
-          className="text-[11px] font-medium mx-auto"
+          className="text-[10px] sm:text-[11px] font-medium mx-auto truncate"
           style={{
             color: "rgba(255,255,255,0.25)",
             fontFamily: "ui-monospace, monospace",
@@ -78,22 +74,18 @@ export default function ReferencerWindow() {
       </div>
 
       {/* ── Body ── */}
-      <div className="p-4 space-y-3">
+      <div className="p-3 sm:p-4 space-y-3">
 
-        {/* Magic search bar — live */}
+        {/* Magic search bar */}
         <MagicSearchBar
-          onSuccess={(formData, detectedType) => {
-            handleMagicResult(formData, detectedType);
-          }}
-          onError={(msg) => {
-            setError(msg);
-          }}
+          onSuccess={(formData, detectedType) => handleMagicResult(formData, detectedType)}
+          onError={(msg) => setError(msg)}
         />
 
         {/* Toggle form button */}
         <motion.button
           onClick={toggleForm}
-          className="w-full flex items-center justify-between px-3.5 h-9 rounded-xl text-[12px] font-medium"
+          className="w-full flex items-center justify-between px-3 sm:px-3.5 h-9 rounded-xl text-[12px] font-medium"
           style={{
             background: isFormVisible ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.03)",
             border: `1px solid ${isFormVisible ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.06)"}`,
@@ -126,7 +118,7 @@ export default function ReferencerWindow() {
               style={{ overflow: "hidden" }}
             >
               <div
-                className="p-4 rounded-xl space-y-4"
+                className="p-3 sm:p-4 rounded-xl space-y-4"
                 style={{
                   background: "rgba(255,255,255,0.02)",
                   border: "1px solid rgba(255,255,255,0.06)",
@@ -147,9 +139,7 @@ export default function ReferencerWindow() {
           )}
         </AnimatePresence>
 
-        {/* ── Citation output list ── */}
-
-        {/* Copy All bar — only visible when there are citations */}
+        {/* Copy All bar */}
         <AnimatePresence>
           {citations.length > 0 && (
             <motion.div
@@ -157,45 +147,33 @@ export default function ReferencerWindow() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-center justify-between px-3.5 py-2 rounded-xl"
+              className="flex items-center justify-between px-3 sm:px-3.5 py-2 rounded-xl gap-2"
               style={{
                 background: "rgba(255,255,255,0.02)",
                 border: "1px solid rgba(255,255,255,0.06)",
               }}
             >
               <span
-                className="text-[11px]"
+                className="text-[10px] sm:text-[11px] truncate"
                 style={{
                   color: "rgba(255,255,255,0.25)",
                   fontFamily: "ui-monospace, monospace",
                 }}
               >
-                {citations.length} reference{citations.length !== 1 ? "s" : ""} · sorted A–Z on copy
+                {citations.length} ref{citations.length !== 1 ? "s" : ""} · sorted A–Z on copy
               </span>
 
               <motion.button
                 onClick={handleCopyAll}
-                className="flex items-center gap-1.5 px-3 h-7 rounded-lg text-[11px] font-semibold"
+                className="flex items-center gap-1.5 px-3 h-7 rounded-lg text-[11px] font-semibold flex-shrink-0"
                 style={{
-                  background:
-                    copiedId === -999
-                      ? "rgba(74,222,128,0.15)"
-                      : "rgba(255,255,255,0.06)",
-                  color:
-                    copiedId === -999 ? "#4ade80" : "rgba(255,255,255,0.5)",
-                  border: `1px solid ${
-                    copiedId === -999
-                      ? "rgba(74,222,128,0.25)"
-                      : "rgba(255,255,255,0.08)"
-                  }`,
+                  background: copiedId === -999 ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.06)",
+                  color: copiedId === -999 ? "#4ade80" : "rgba(255,255,255,0.5)",
+                  border: `1px solid ${copiedId === -999 ? "rgba(74,222,128,0.25)" : "rgba(255,255,255,0.08)"}`,
                   fontFamily: "'DM Sans', sans-serif",
                   transition: "all 0.15s ease",
                 }}
-                whileHover={{
-                  background: "rgba(74,222,128,0.1)",
-                  color: "#4ade80",
-                  borderColor: "rgba(74,222,128,0.2)",
-                }}
+                whileHover={{ background: "rgba(74,222,128,0.1)", color: "#4ade80", borderColor: "rgba(74,222,128,0.2)" }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.12 }}
               >
@@ -212,6 +190,7 @@ export default function ReferencerWindow() {
           )}
         </AnimatePresence>
 
+        {/* Empty state / Citations list */}
         <AnimatePresence mode="popLayout">
           {citations.length === 0 && !isFormVisible && (
             <motion.div
@@ -219,7 +198,7 @@ export default function ReferencerWindow() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col items-center justify-center py-10 gap-2"
+              className="flex flex-col items-center justify-center py-8 sm:py-10 gap-2"
             >
               <span className="text-2xl">📋</span>
               <p

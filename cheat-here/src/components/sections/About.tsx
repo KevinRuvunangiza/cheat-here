@@ -26,7 +26,7 @@ function Manifesto() {
           style={{
             fontFamily: "'DM Sans', sans-serif",
             fontWeight: i === 4 ? 800 : 400,
-            fontSize: i === 0 ? "clamp(28px, 3.5vw, 44px)" : "clamp(16px, 1.8vw, 20px)",
+            fontSize: i === 0 ? "clamp(24px, 4vw, 44px)" : "clamp(15px, 2vw, 20px)",
             letterSpacing: i === 0 ? "-0.04em" : "-0.01em",
             color:
               i === 0
@@ -48,41 +48,57 @@ function Manifesto() {
 function StatsBar() {
   return (
     <FadeUp delay={0.1}>
+      {/* 2-col on mobile, 4-col on md+ */}
       <div
         className="grid grid-cols-2 md:grid-cols-4 rounded-2xl overflow-hidden"
         style={{ border: "1px solid rgba(255,255,255,0.07)" }}
       >
-        {STATS.map((stat, i) => (
-          <div
-            key={stat.label}
-            className="flex flex-col items-center justify-center py-8 px-4"
-            style={{
-              background: "rgba(14,14,18,0.7)",
-              borderRight: i < STATS.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
-            }}
-          >
-            <span
-              className="font-black text-white mb-1"
+        {STATS.map((stat, i) => {
+          // In a 2-col grid: right border on col 0, bottom border on row 0
+          // In a 4-col grid: right border on all but last
+          const isLastInRow2 = i % 2 === 1;   // right edge in 2-col
+          const isLastInRow4 = i === STATS.length - 1; // last item overall
+          const isBottomRow2 = i >= 2;          // bottom row in 2-col
+
+          return (
+            <div
+              key={stat.label}
+              className="flex flex-col items-center justify-center py-6 sm:py-8 px-4"
               style={{
-                fontSize: "clamp(28px, 3vw, 40px)",
-                letterSpacing: "-0.05em",
-                fontFamily: "'DM Sans', sans-serif",
+                background: "rgba(14,14,18,0.7)",
+                // Right border: show unless last in 4-col, hide on right edge of 2-col
+                borderRight: isLastInRow4
+                  ? "none"
+                  : isLastInRow2
+                  ? "none"
+                  : "1px solid rgba(255,255,255,0.06)",
+                // Bottom border for top row of 2-col layout
+                borderBottom: isBottomRow2 ? "none" : "1px solid rgba(255,255,255,0.06)",
               }}
             >
-              {stat.value}
-            </span>
-            <span
-              className="text-[11px] font-semibold uppercase"
-              style={{
-                color: "rgba(255,255,255,0.25)",
-                fontFamily: "ui-monospace, monospace",
-                letterSpacing: "0.1em",
-              }}
-            >
-              {stat.label}
-            </span>
-          </div>
-        ))}
+              <span
+                className="font-black text-white mb-1"
+                style={{
+                  fontSize: "clamp(24px, 4vw, 40px)",
+                  letterSpacing: "-0.05em",
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+              >
+                {stat.value}
+              </span>
+              <span
+                className="text-[10px] sm:text-[11px] font-semibold uppercase text-center"
+                style={{
+                  color: "rgba(255,255,255,0.25)",
+                  fontFamily: "ui-monospace, monospace",
+                  letterSpacing: "0.1em",
+                }}
+              >
+                {stat.label}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </FadeUp>
   );
@@ -108,13 +124,13 @@ export default function About() {
         }}
       />
 
-      <div className="relative z-10 pt-32 pb-24 px-6 lg:px-12 max-w-7xl mx-auto space-y-28">
+      <div className="relative z-10 pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24 px-4 sm:px-6 lg:px-12 max-w-7xl mx-auto space-y-20 sm:space-y-24 lg:space-y-28">
 
         {/* ── Hero block ── */}
         <section>
-          {/* Eyebrow */}
           <FadeUp>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-8"
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-6 sm:mb-8"
               style={{
                 background: "rgba(255,255,255,0.04)",
                 border: "1px solid rgba(255,255,255,0.09)",
@@ -128,17 +144,16 @@ export default function About() {
                   fontFamily: "ui-monospace, monospace",
                 }}
               >
-                About Monolith
+                About the Monolith
               </span>
             </div>
           </FadeUp>
 
-          {/* Headline */}
           <FadeUp delay={0.05}>
             <h1
-              className="font-black text-white leading-none mb-6"
+              className="font-black text-white leading-none mb-5 sm:mb-6"
               style={{
-                fontSize: "clamp(48px, 7vw, 96px)",
+                fontSize: "clamp(36px, 8vw, 96px)",
                 letterSpacing: "-0.05em",
                 fontFamily: "'DM Sans', sans-serif",
               }}
@@ -151,7 +166,7 @@ export default function About() {
 
           <FadeUp delay={0.1}>
             <p
-              className="text-[17px] leading-relaxed max-w-xl"
+              className="text-[15px] sm:text-[17px] leading-relaxed max-w-xl"
               style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif" }}
             >
               A small, obsessive team that got tired of the gap between what
@@ -167,7 +182,7 @@ export default function About() {
 
         {/* ── Manifesto ── */}
         <section>
-          <FadeUp className="mb-10">
+          <FadeUp className="mb-8 sm:mb-10">
             <div className="flex items-center gap-3">
               <div className="h-px w-10" style={{ background: "rgba(255,255,255,0.1)" }} />
               <span
@@ -187,7 +202,7 @@ export default function About() {
 
         {/* ── Team ── */}
         <section>
-          <FadeUp className="mb-12">
+          <FadeUp className="mb-10 sm:mb-12">
             <div className="flex items-center gap-3 mb-4">
               <div className="h-px w-10" style={{ background: "rgba(255,255,255,0.1)" }} />
               <span
@@ -204,7 +219,7 @@ export default function About() {
             <h2
               className="font-black text-white mb-3"
               style={{
-                fontSize: "clamp(30px, 4vw, 52px)",
+                fontSize: "clamp(26px, 5vw, 52px)",
                 letterSpacing: "-0.04em",
                 fontFamily: "'DM Sans', sans-serif",
               }}
@@ -222,7 +237,7 @@ export default function About() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-60px" }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
           >
             {TEAM.map((member, i) => (
               <TeamCard key={member.id} member={member} index={i} />
@@ -262,31 +277,31 @@ export default function About() {
               </div>
 
               {/* Terminal body */}
-              <div className="px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-                <div>
+              <div className="px-4 sm:px-6 py-6 sm:py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 sm:gap-8">
+                <div className="min-w-0">
                   <p
-                    className="text-[13px] mb-1"
+                    className="text-[12px] sm:text-[13px] mb-1 break-words"
                     style={{ color: "#4ade80", fontFamily: "ui-monospace, monospace" }}
                   >
-                    $ echo "ready to stop losing marks over formatting?"
+                    $ echo &quot;ready to stop losing marks over formatting?&quot;
                   </p>
                   <p
-                    className="text-[13px]"
+                    className="text-[12px] sm:text-[13px]"
                     style={{ color: "rgba(255,255,255,0.25)", fontFamily: "ui-monospace, monospace" }}
                   >
                     → We thought so. Let&apos;s go.
                   </p>
                   <p
-                    className="text-[13px] mt-2 flex items-center gap-1"
+                    className="text-[12px] sm:text-[13px] mt-2 flex items-center gap-1"
                     style={{ color: "rgba(255,255,255,0.15)", fontFamily: "ui-monospace, monospace" }}
                   >
                     <span style={{ color: "#4ade80" }}>▋</span>
                   </p>
                 </div>
 
-                <Link to="/referencer" style={{ textDecoration: "none", flexShrink: 0 }}>
+                <Link to="/referencer" style={{ textDecoration: "none", flexShrink: 0 }} className="w-full sm:w-auto">
                   <motion.div
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-[13px] cursor-pointer"
+                    className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-[13px] cursor-pointer w-full sm:w-auto"
                     style={{
                       background: "#4ade80",
                       color: "#030a05",
