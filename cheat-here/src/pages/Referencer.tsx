@@ -1,9 +1,15 @@
 import { motion } from "framer-motion";
-import  ReferencerWindow  from "../tools/referencer/components/ReferencerWindow";
+import  ReferencerWindow  from "../../src/tools/referencer/components/ReferencerWindow";
+import SEO from "../components/SEO";
 
 export default function ReferencerPage() {
   return (
     <section className="relative min-h-screen pt-20 sm:pt-24 pb-16 sm:pb-20 px-4 sm:px-6">
+      <SEO
+        title="Free Harvard Referencing Generator"
+        description="Generate perfect IIE Harvard, APA, MLA & Chicago citations instantly. Paste a URL, DOI, ISBN or YouTube link — done in seconds. 100% free, no account needed."
+        canonicalUrl="https://cheathere.co.za/referencer"
+      />
       {/* Background glow */}
       <div
         className="absolute pointer-events-none"

@@ -6,6 +6,7 @@ import { stagger, fadeUp } from "../../animations/variants";
 import { MANIFESTO_LINES, TEAM, STATS } from "../../data/aboutData";
 import FadeUp from "../ui/Fadeup";
 import TeamCard from "../ui/TeamCard";
+import SEO from "../SEO";
 
 // ─── Manifesto Block ──────────────────────────────────────────────────────────
 
@@ -112,6 +113,11 @@ export default function About() {
       className="min-h-screen"
       style={{ background: "#08080a", fontFamily: "'DM Sans', sans-serif" }}
     >
+      <SEO
+        title="About CheatHere"
+        description="Four students. One unreasonable idea. CheatHere is the toolkit SA universities don't want you to find — free, unapologetic, and built for your 2am panic."
+        canonicalUrl="https://cheathere.co.za/about"
+      />
       {/* Grid texture */}
       <div
         className="fixed inset-0 pointer-events-none z-0"
