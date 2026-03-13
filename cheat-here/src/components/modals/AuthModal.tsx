@@ -2,85 +2,113 @@ import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TbX, TbLoader2, TbMail, TbLock, TbCheck } from "react-icons/tb";
 import { useAuth } from "../../context/AuthContext";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { posthog } from "../../lib/posthog";
 
 interface AuthModalProps {
-  isOpen:   boolean;
-  onClose:  () => void;
+  isOpen:      boolean;
+  onClose:     () => void;
   defaultTab?: "signin" | "signup";
 }
 
 type Tab = "signin" | "signup";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function friendlyError(message: string): string {
-  if (message.includes("Invalid login credentials"))
-    return "Wrong email or password.";
-  if (message.includes("Email not confirmed"))
-    return "Check your inbox and confirm your email first.";
-  if (message.includes("User already registered"))
-    return "An account with this email already exists. Sign in instead.";
-  if (message.includes("Password should be at least"))
-    return "Password must be at least 6 characters.";
+  if (message.includes("Invalid login credentials"))  return "Wrong email or password.";
+  if (message.includes("Email not confirmed"))         return "Check your inbox and confirm your email first.";
+  if (message.includes("User already registered"))     return "An account with this email already exists. Sign in instead.";
+  if (message.includes("Password should be at least")) return "Password must be at least 6 characters.";
   return message;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+function GoogleIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="flex items-center gap-3 my-4">
+      <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.07)" }} />
+      <span className="text-[10px] font-medium" style={{ color: "rgba(255,255,255,0.2)", fontFamily: "ui-monospace, monospace", letterSpacing: "0.06em" }}>OR</span>
+      <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.07)" }} />
+    </div>
+  );
+}
 
 export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: AuthModalProps) {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
 
-  const [tab,      setTab]      = useState<Tab>(defaultTab);
-  const [email,    setEmail]    = useState("");
-  const [password, setPassword] = useState("");
-  const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState<string | null>(null);
-  const [done,     setDone]     = useState(false); // signup confirmation state
+  const [tab,           setTab]           = useState<Tab>(defaultTab);
+  const [email,         setEmail]         = useState("");
+  const [password,      setPassword]      = useState("");
+  const [loading,       setLoading]       = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [error,         setError]         = useState<string | null>(null);
+  const [done,          setDone]          = useState(false);
 
   const reset = useCallback(() => {
-    setEmail("");
-    setPassword("");
-    setError(null);
-    setDone(false);
-    setLoading(false);
+    setEmail(""); setPassword(""); setError(null);
+    setDone(false); setLoading(false); setGoogleLoading(false);
   }, []);
 
-  const switchTab = (t: Tab) => {
-    reset();
-    setTab(t);
+  const switchTab = (t: Tab) => { reset(); setTab(t); };
+  const handleClose = () => { reset(); onClose(); };
+
+  // ── Google OAuth ─────────────────────────────────────────────────────────
+
+  const handleGoogle = async () => {
+    setGoogleLoading(true);
+    setError(null);
+    posthog.capture("Auth_Google_Clicked", { tab });
+    const { error } = await signInWithGoogle();
+    // signInWithOAuth redirects — only reach here if it fails
+    setGoogleLoading(false);
+    if (error) {
+      posthog.capture("Auth_Sign_In_Failed", { method: "google", reason: error.message });
+      setError(error.message);
+    }
   };
 
-  const handleClose = () => {
-    reset();
-    onClose();
-  };
+  // ── Email / password ─────────────────────────────────────────────────────
 
   const handleSubmit = async () => {
-    if (!email.trim() || !password.trim()) {
-      setError("Please fill in both fields.");
-      return;
-    }
-
+    if (!email.trim() || !password.trim()) { setError("Please fill in both fields."); return; }
     setLoading(true);
     setError(null);
 
     if (tab === "signin") {
+      posthog.capture("Auth_Sign_In_Attempted", {});
       const { error } = await signIn(email, password);
       setLoading(false);
-      if (error) { setError(friendlyError(error.message)); return; }
-      handleClose(); // success — session is set, modal closes
+      if (error) {
+        posthog.capture("Auth_Sign_In_Failed", { method: "email", reason: error.message });
+        setError(friendlyError(error.message));
+        return;
+      }
+      // Success is captured in AuthContext onAuthStateChange (SIGNED_IN event)
+      handleClose();
     } else {
+      posthog.capture("Auth_Sign_Up_Attempted", {});
       const { error } = await signUp(email, password);
       setLoading(false);
-      if (error) { setError(friendlyError(error.message)); return; }
-      setDone(true); // show "check your email" state
+      if (error) {
+        posthog.capture("Auth_Sign_Up_Failed", { reason: error.message });
+        setError(friendlyError(error.message));
+        return;
+      }
+      posthog.capture("Auth_Sign_Up_Success", {});
+      setDone(true);
     }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !loading) handleSubmit();
+    if (e.key === "Enter"  && !loading && !googleLoading) handleSubmit();
     if (e.key === "Escape") handleClose();
   };
 
@@ -88,21 +116,17 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            key="auth-bg"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={handleClose}
             className="fixed inset-0 z-[60]"
-            style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }}
+            style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(8px)" }}
           />
 
-          {/* Modal */}
           <motion.div
-            key="modal"
+            key="auth-panel"
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1,    y: 0  }}
             exit={{    opacity: 0, scale: 0.96, y: 16 }}
@@ -111,171 +135,108 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
           >
             <div
               className="w-full max-w-sm rounded-2xl overflow-hidden pointer-events-auto"
-              style={{
-                background: "rgba(14, 14, 18, 0.98)",
-                border: "1px solid rgba(255,255,255,0.09)",
-                boxShadow: "0 0 0 1px rgba(0,0,0,0.5), 0 32px 64px rgba(0,0,0,0.8)",
-              }}
+              style={{ background: "rgba(11,11,15,0.99)", border: "1px solid rgba(255,255,255,0.09)", boxShadow: "0 0 0 1px rgba(0,0,0,0.5), 0 32px 64px rgba(0,0,0,0.85)" }}
               onKeyDown={onKeyDown}
             >
-              {/* ── Mac titlebar ── */}
-              <div
-                className="flex items-center px-4 h-9 gap-2"
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}
-              >
+              {/* Mac titlebar */}
+              <div className="flex items-center px-4 h-9 gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}>
                 <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={handleClose}
-                    className="w-3 h-3 rounded-full flex items-center justify-center group"
-                    style={{ background: "#ff5f57" }}
-                  >
+                  <button onClick={handleClose} className="w-3 h-3 rounded-full flex items-center justify-center group" style={{ background: "#ff5f57" }}>
                     <TbX size={7} className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "#7a1f1a" }} />
                   </button>
                   <div className="w-3 h-3 rounded-full" style={{ background: "#febc2e", opacity: 0.5 }} />
                   <div className="w-3 h-3 rounded-full" style={{ background: "#28c840", opacity: 0.5 }} />
                 </div>
-                <span
-                  className="ml-auto mr-auto text-[11px] font-medium"
-                  style={{ color: "rgba(255,255,255,0.25)", fontFamily: "ui-monospace, monospace", letterSpacing: "0.02em" }}
-                >
+                <span className="mx-auto text-[11px] font-medium" style={{ color: "rgba(255,255,255,0.2)", fontFamily: "ui-monospace, monospace", letterSpacing: "0.02em" }}>
                   auth.cheathere
                 </span>
               </div>
 
               <div className="p-6">
                 {done ? (
-                  // ── Sign-up confirmation ──
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col items-center text-center gap-4 py-4"
-                  >
-                    <div
-                      className="w-12 h-12 rounded-full flex items-center justify-center"
-                      style={{ background: "rgba(74,222,128,0.12)", border: "1px solid rgba(74,222,128,0.25)" }}
-                    >
+                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center text-center gap-4 py-4">
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(74,222,128,0.12)", border: "1px solid rgba(74,222,128,0.25)" }}>
                       <TbCheck size={22} style={{ color: "#4ade80" }} />
                     </div>
                     <div>
-                      <p className="font-semibold text-white text-[14px] mb-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                        Check your inbox
-                      </p>
+                      <p className="font-semibold text-white text-[14px] mb-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>Check your inbox</p>
                       <p className="text-[12px]" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif" }}>
-                        We sent a confirmation link to <span style={{ color: "rgba(255,255,255,0.7)" }}>{email}</span>.
-                        Click it to activate your account.
+                        We sent a confirmation link to <span style={{ color: "rgba(255,255,255,0.7)" }}>{email}</span>. Click it to activate your account.
                       </p>
                     </div>
-                    <button
-                      onClick={handleClose}
-                      className="mt-2 w-full h-9 rounded-xl text-[12px] font-semibold"
-                      style={{
-                        background: "rgba(74,222,128,0.15)",
-                        color: "#4ade80",
-                        border: "1px solid rgba(74,222,128,0.25)",
-                        fontFamily: "'DM Sans', sans-serif",
-                      }}
-                    >
+                    <button onClick={handleClose} className="mt-2 w-full h-9 rounded-xl text-[12px] font-semibold" style={{ background: "rgba(74,222,128,0.15)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)", fontFamily: "'DM Sans', sans-serif" }}>
                       Got it
                     </button>
                   </motion.div>
                 ) : (
                   <>
-                    {/* ── Tab switcher ── */}
-                    <div
-                      className="flex p-0.5 rounded-lg mb-6"
-                      style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
-                    >
+                    {/* Tab switcher */}
+                    <div className="flex p-0.5 rounded-lg mb-5" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
                       {(["signin", "signup"] as Tab[]).map((t) => (
                         <button
-                          key={t}
-                          onClick={() => switchTab(t)}
+                          key={t} onClick={() => switchTab(t)}
                           className="flex-1 h-7 rounded-md text-[12px] font-medium transition-all"
-                          style={{
-                            background: tab === t ? "rgba(255,255,255,0.09)" : "transparent",
-                            color: tab === t ? "white" : "rgba(255,255,255,0.4)",
-                            border: tab === t ? "1px solid rgba(255,255,255,0.1)" : "1px solid transparent",
-                            fontFamily: "'DM Sans', sans-serif",
-                            letterSpacing: "-0.01em",
-                          }}
+                          style={{ background: tab === t ? "rgba(255,255,255,0.09)" : "transparent", color: tab === t ? "white" : "rgba(255,255,255,0.4)", border: tab === t ? "1px solid rgba(255,255,255,0.1)" : "1px solid transparent", fontFamily: "'DM Sans', sans-serif" }}
                         >
                           {t === "signin" ? "Sign in" : "Sign up"}
                         </button>
                       ))}
                     </div>
 
-                    {/* ── Fields ── */}
-                    <div className="space-y-3">
-                      <AuthField
-                        icon={<TbMail size={13} />}
-                        type="email"
-                        placeholder="Email address"
-                        value={email}
-                        onChange={setEmail}
-                        disabled={loading}
-                      />
-                      <AuthField
-                        icon={<TbLock size={13} />}
-                        type="password"
-                        placeholder="Password"
-                        value={password}
-                        onChange={setPassword}
-                        disabled={loading}
-                      />
+                    {/* Google button */}
+                    <motion.button
+                      onClick={handleGoogle}
+                      disabled={googleLoading || loading}
+                      className="w-full h-10 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2.5"
+                      style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.85)", border: "1px solid rgba(255,255,255,0.12)", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em", cursor: googleLoading || loading ? "not-allowed" : "pointer", transition: "all 0.15s ease" }}
+                      whileHover={!googleLoading && !loading ? { background: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.18)" } : {}}
+                      whileTap={!googleLoading && !loading ? { scale: 0.98 } : {}}
+                    >
+                      {googleLoading
+                        ? <motion.span animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}><TbLoader2 size={16} /></motion.span>
+                        : <><GoogleIcon /> Continue with Google</>
+                      }
+                    </motion.button>
+
+                    <Divider />
+
+                    {/* Email + password */}
+                    <div className="space-y-2.5">
+                      <AuthField icon={<TbMail size={13} />} type="email"    placeholder="Email address" value={email}    onChange={setEmail}    disabled={loading || googleLoading} />
+                      <AuthField icon={<TbLock size={13} />} type="password" placeholder="Password"      value={password} onChange={setPassword} disabled={loading || googleLoading} />
                     </div>
 
-                    {/* ── Error ── */}
+                    {/* Error */}
                     <AnimatePresence>
                       {error && (
                         <motion.p
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1,  y: 0  }}
-                          exit={{    opacity: 0,  y: -4 }}
-                          transition={{ duration: 0.15 }}
+                          initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
                           className="mt-3 text-[11px] px-3 py-2 rounded-lg"
-                          style={{
-                            background: "rgba(239,68,68,0.08)",
-                            border: "1px solid rgba(239,68,68,0.18)",
-                            color: "rgba(252,165,165,0.9)",
-                            fontFamily: "ui-monospace, monospace",
-                          }}
+                          style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.18)", color: "rgba(252,165,165,0.9)", fontFamily: "ui-monospace, monospace" }}
                         >
                           {error}
                         </motion.p>
                       )}
                     </AnimatePresence>
 
-                    {/* ── Submit ── */}
+                    {/* Submit */}
                     <motion.button
                       onClick={handleSubmit}
-                      disabled={loading}
+                      disabled={loading || googleLoading}
                       className="mt-4 w-full h-10 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2"
-                      style={{
-                        background: loading ? "rgba(74,222,128,0.08)" : "#4ade80",
-                        color: loading ? "rgba(74,222,128,0.4)" : "#030a05",
-                        fontFamily: "'DM Sans', sans-serif",
-                        letterSpacing: "-0.01em",
-                        cursor: loading ? "not-allowed" : "pointer",
-                        transition: "all 0.15s ease",
-                      }}
-                      whileTap={!loading ? { scale: 0.98 } : {}}
+                      style={{ background: loading || googleLoading ? "rgba(74,222,128,0.08)" : "#4ade80", color: loading || googleLoading ? "rgba(74,222,128,0.4)" : "#030a05", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em", cursor: loading || googleLoading ? "not-allowed" : "pointer", transition: "all 0.15s ease" }}
+                      whileTap={!loading && !googleLoading ? { scale: 0.98 } : {}}
                     >
-                      {loading ? (
-                        <motion.span animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}>
-                          <TbLoader2 size={16} />
-                        </motion.span>
-                      ) : (
-                        tab === "signin" ? "Sign in" : "Create account"
-                      )}
+                      {loading
+                        ? <motion.span animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}><TbLoader2 size={16} /></motion.span>
+                        : tab === "signin" ? "Sign in with email" : "Create account"
+                      }
                     </motion.button>
 
-                    {/* ── Switch hint ── */}
+                    {/* Switch hint */}
                     <p className="mt-4 text-center text-[11px]" style={{ color: "rgba(255,255,255,0.2)", fontFamily: "ui-monospace, monospace" }}>
                       {tab === "signin" ? "No account? " : "Already have one? "}
-                      <button
-                        onClick={() => switchTab(tab === "signin" ? "signup" : "signin")}
-                        className="underline"
-                        style={{ color: "rgba(255,255,255,0.45)" }}
-                      >
+                      <button onClick={() => switchTab(tab === "signin" ? "signup" : "signin")} className="underline" style={{ color: "rgba(255,255,255,0.45)" }}>
                         {tab === "signin" ? "Sign up free" : "Sign in"}
                       </button>
                     </p>
@@ -290,33 +251,16 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
   );
 }
 
-// ─── Reusable input field ─────────────────────────────────────────────────────
-
-function AuthField({
-  icon, type, placeholder, value, onChange, disabled,
-}: {
-  icon:        React.ReactNode;
-  type:        string;
-  placeholder: string;
-  value:       string;
-  onChange:    (v: string) => void;
-  disabled:    boolean;
+function AuthField({ icon, type, placeholder, value, onChange, disabled }: {
+  icon: React.ReactNode; type: string; placeholder: string;
+  value: string; onChange: (v: string) => void; disabled: boolean;
 }) {
   return (
-    <div
-      className="flex items-center gap-2.5 px-3 h-10 rounded-xl"
-      style={{
-        background: "rgba(255,255,255,0.04)",
-        border: "1px solid rgba(255,255,255,0.08)",
-      }}
-    >
+    <div className="flex items-center gap-2.5 px-3 h-10 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
       <span style={{ color: "rgba(255,255,255,0.25)", flexShrink: 0 }}>{icon}</span>
       <input
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
+        type={type} placeholder={placeholder} value={value}
+        onChange={(e) => onChange(e.target.value)} disabled={disabled}
         autoComplete={type === "email" ? "email" : type === "password" ? "current-password" : "off"}
         className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-[rgba(255,255,255,0.18)]"
         style={{ color: "rgba(255,255,255,0.85)", fontFamily: "'DM Sans', sans-serif" }}

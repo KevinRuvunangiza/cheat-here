@@ -1,18 +1,118 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-ZA">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon.ico" />
+
+    <!-- ── Favicons ─────────────────────────────────────────────────── -->
+    <link rel="icon"             type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon"             type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon"    href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="cheathere." />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cheathere</title>
+
+    <!-- ── Viewport & Theme ──────────────────────────────────────────── -->
+    <meta name="viewport"    content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08080a" />
+
+    <!-- ── Primary SEO (base fallback — react-helmet-async overrides per page) ── -->
+    <title>CheatHere</title>
+    <meta name="description"
+      content="Free Harvard referencing generator, AI detector & humanizer built for South African students. Stop losing marks. Start winning. 100% free, no signup required." />
+    <meta name="robots"
+      content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="author"  content="CheatHere" />
+    <link rel="canonical" href="https://cheathere.com" />
+
+    <!-- ── Open Graph (base fallback) ───────────────────────────────── -->
+    <meta property="og:type"        content="website" />
+    <meta property="og:site_name"   content="CheatHere" />
+    <meta property="og:title"       content="CheatHere" />
+    <meta property="og:description"
+      content="Free Harvard referencing generator, AI detector & humanizer built for South African students. Stop losing marks. Start winning. 100% free, no signup required." />
+    <meta property="og:url"         content="https://cheathere.com" />
+    <meta property="og:image"       content="https://cheathere.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height"content="630" />
+    <meta property="og:image:alt"   content="CheatHere" />
+    <meta property="og:locale"      content="en_ZA" />
+
+    <!-- ── Twitter / X Card (base fallback) ─────────────────────────── -->
+    <meta name="twitter:card"        content="summary_large_image" />
+    <meta name="twitter:site"        content="@cheathere_app" />
+    <meta name="twitter:title"       content="CheatHere" />
+    <meta name="twitter:description"
+      content="Free Harvard referencing generator, AI detector & humanizer for students. 100% free." />
+    <meta name="twitter:image"       content="https://cheathere.co.za/og-image.png" />
+
+    <!-- ── JSON-LD: SoftwareApplication ─────────────────────────────── -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "CheatHere",
+      "alternateName": "cheathere.",
+      "url": "https://cheathere.com",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "StudentProductivityTool",
+      "operatingSystem": "Web Browser",
+      "browserRequirements": "Requires JavaScript",
+      "description": "CheatHere is a free student productivity toolkit for South African university students. It includes an instant Harvard referencing generator, an AI content detector, and an AI text humanizer — all in one place.",
+      "keywords": "free harvard referencing generator, IIE Harvard citation tool, bypass AI detection, turnitin checker alternative, student productivity app, AI text humanizer, South Africa students",
+      "inLanguage": "en-ZA",
+      "isAccessibleForFree": true,
+      "isFamilyFriendly": true,
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "ZAR",
+        "description": "Core tools including the Harvard referencer are permanently free with no account required."
+      },
+      "featureList": [
+        "Free Harvard (IIE) referencing generator",
+        "APA, MLA, Chicago citation styles",
+        "AI content detection",
+        "AI text humanizer",
+        "Instant citation from URL, DOI, ISBN, or YouTube link",
+        "Export and copy reference lists"
+      ],
+      "screenshot": "https://cheathere.com/og-image.png",
+      "creator": {
+        "@type": "Organization",
+        "name": "CheatHere",
+        "url": "https://cheathere.com"
+      },
+      "potentialAction": {
+        "@type": "UseAction",
+        "target": "https://cheathere.com/referencer"
+      }
+    }
+    </script>
+
+    <!-- ── Preconnects ───────────────────────────────────────────────── -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- ── Google Fonts ──────────────────────────────────────────────── -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
-</html>
+</html> 

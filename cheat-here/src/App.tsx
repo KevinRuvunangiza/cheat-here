@@ -6,12 +6,21 @@ import Hero from "./components/sections/Hero";
 import Arsenal from "./components/sections/Arsenal";
 import About from "./components/sections/About";
 import ReferencerPage from "./pages/Referencer";
+import DashboardPage from "./pages/DashBoard";
+import SEO from "./components/SEO";
+import PostHogPageTracker from "./components/PostHogPageTracker";
 
 // ─── Page Wrappers ────────────────────────────────────────────────────────────
 
 function LandingPage() {
   return (
     <>
+      <SEO
+        isHomepage
+        title="CheatHere — Free Harvard Referencing & Student Toolkit"
+        description="Free Harvard referencing generator, AI detector & humanizer for SA university students. Stop losing marks on formatting. Start now — no signup needed."
+        canonicalUrl="https://cheathere.co.za"
+      />
       <Hero />
       <Arsenal />
     </>
@@ -28,12 +37,9 @@ export default function App() {
         className="min-h-screen"
         style={{ background: "#08080a", fontFamily: "'DM Sans', sans-serif", overflowX: "hidden" }}
       >
-        {/* Google Fonts */}
-        <style>{`
-          @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');
-        `}</style>
-
         {/* Grid texture — persists across all pages */}
+        {/* Google Fonts — dev fallback (index.html handles prod) */}
+        <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');`}</style>
         <div
           className="fixed inset-0 pointer-events-none z-0"
           style={{
@@ -46,11 +52,13 @@ export default function App() {
         />
 
         <div className="relative z-10">
+          <PostHogPageTracker />
           <Navbar />
           <Routes>
             <Route path="/"           element={<LandingPage />} />
             <Route path="/about"      element={<About />} />
             <Route path="/referencer" element={<ReferencerPage />} />
+            <Route path="/dashboard"  element={<DashboardPage />} />
           </Routes>
           <Footer />
         </div>

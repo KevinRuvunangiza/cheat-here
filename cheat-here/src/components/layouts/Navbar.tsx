@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  TbChevronDown, TbBolt, TbLogout, TbUser, TbMenu2, TbX,
+  TbChevronDown, TbBolt, TbLogout, TbUser, TbMenu2, TbX, TbLayoutDashboard,
 } from "react-icons/tb";
 import { useAuth } from "../../context/AuthContext";
 import AuthModal from "../modals/AuthModal";
@@ -12,6 +12,7 @@ import { NAV_TOOLS } from "../../data/landingData";
 export default function Navbar() {
   const { user, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [authOpen,     setAuthOpen]     = useState(false);
   const [authTab,      setAuthTab]      = useState<"signin" | "signup">("signin");
@@ -167,6 +168,7 @@ export default function Navbar() {
                   <motion.div initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.96 }}
                     transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }} className="absolute right-0 mt-2 w-52 rounded-xl overflow-hidden"
                     style={{ background: "rgba(14,14,18,0.97)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 0 0 1px rgba(0,0,0,0.5), 0 12px 40px rgba(0,0,0,0.7)" }}>
+                    {/* Email header */}
                     <div className="px-4 py-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
                       <div className="flex items-center gap-2 mb-0.5">
                         <TbUser size={11} style={{ color: "rgba(255,255,255,0.3)" }} />
@@ -174,7 +176,15 @@ export default function Navbar() {
                       </div>
                       <p className="text-[12px] truncate" style={{ color: "rgba(255,255,255,0.7)", fontFamily: "'DM Sans', sans-serif" }}>{user.email}</p>
                     </div>
+                    {/* Menu items */}
                     <div className="p-1.5">
+                      <motion.button
+                        onClick={() => { navigate("/dashboard"); setUserMenuOpen(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-[12px]"
+                        style={{ color: "rgba(255,255,255,0.7)", fontFamily: "'DM Sans', sans-serif" }}
+                        whileHover={{ background: "rgba(255,255,255,0.06)", color: "white" }} transition={{ duration: 0.1 }}>
+                        <TbLayoutDashboard size={13} /> Dashboard
+                      </motion.button>
                       <motion.button onClick={() => { signOut(); setUserMenuOpen(false); }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-[12px]"
                         style={{ color: "rgba(252,165,165,0.8)", fontFamily: "'DM Sans', sans-serif" }}
@@ -267,9 +277,17 @@ export default function Navbar() {
                   <div className="px-3 py-2.5 rounded-xl" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
                     <p className="text-[10px] uppercase mb-0.5" style={{ color: "rgba(255,255,255,0.2)", letterSpacing: "0.1em" }}>Signed in as</p>
                     <p className="text-[12px] truncate" style={{ color: "rgba(255,255,255,0.6)", fontFamily: "'DM Sans', sans-serif" }}>{user.email}</p>
-                    <button onClick={() => { signOut(); setMobileOpen(false); }} className="mt-2 text-[11px] flex items-center gap-1.5" style={{ color: "rgba(252,165,165,0.7)" }}>
-                      <TbLogout size={12} /> Sign out
-                    </button>
+                    <div className="mt-2 flex items-center gap-3">
+                      <button
+                        onClick={() => { navigate("/dashboard"); setMobileOpen(false); }}
+                        className="text-[11px] flex items-center gap-1.5"
+                        style={{ color: "rgba(74,222,128,0.8)", background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+                        <TbLayoutDashboard size={12} /> Dashboard
+                      </button>
+                      <button onClick={() => { signOut(); setMobileOpen(false); }} className="text-[11px] flex items-center gap-1.5" style={{ color: "rgba(252,165,165,0.7)", background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+                        <TbLogout size={12} /> Sign out
+                      </button>
+                    </div>
                   </div>
                 )}
                 <Link to="/referencer" onClick={() => setMobileOpen(false)} style={{ textDecoration: "none" }}>

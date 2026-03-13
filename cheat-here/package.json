@@ -10,13 +10,16 @@
   },
   "dependencies": {
     "@netlify/functions": "^5.1.2",
+    "@posthog/react": "^1.8.2",
     "@supabase/supabase-js": "^2.99.1",
     "@tailwindcss/vite": "^4.2.1",
     "cheerio": "^1.2.0",
     "framer-motion": "^12.35.2",
     "netlify-cli": "^24.0.1",
+    "posthog-js": "^1.360.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-helmet-async": "^3.0.0",
     "react-icons": "^5.6.0",
     "react-router-dom": "^7.13.1",
     "tailwindcss": "^4.2.1"
