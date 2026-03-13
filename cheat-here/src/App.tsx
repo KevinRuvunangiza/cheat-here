@@ -39,7 +39,7 @@ export default function App() {
       >
         {/* Grid texture — persists across all pages */}
         {/* Google Fonts — dev fallback (index.html handles prod) */}
-        <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800;9..40,900&family=DM+Mono:wght@400;500&display=swap');`}</style>
+        <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');`}</style>
         <div
           className="fixed inset-0 pointer-events-none z-0"
           style={{
