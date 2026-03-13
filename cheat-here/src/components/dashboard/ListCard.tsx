@@ -4,7 +4,7 @@ import {
   TbDots, TbPencil, TbTrash, TbArrowRight, TbQuote,
 } from "react-icons/tb";
 import { fadeUp } from "../../animations/variants";
-import type { ReferenceList } from "../../lib/referenceList";
+import type { ReferenceListSummary as ReferenceList } from "../../lib/referenceList";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

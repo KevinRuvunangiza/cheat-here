@@ -8,6 +8,7 @@ import About from "./components/sections/About";
 import ReferencerPage from "./pages/Referencer";
 import DashboardPage from "./pages/DashBoard";
 import SEO from "./components/SEO";
+import PostHogPageTracker from "./components/PostHogPageTracker";
 
 // ─── Page Wrappers ────────────────────────────────────────────────────────────
 
@@ -51,6 +52,7 @@ export default function App() {
         />
 
         <div className="relative z-10">
+          <PostHogPageTracker />
           <Navbar />
           <Routes>
             <Route path="/"           element={<LandingPage />} />

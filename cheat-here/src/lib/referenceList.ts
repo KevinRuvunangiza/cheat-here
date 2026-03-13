@@ -1,56 +1,118 @@
 import { supabase } from "./supabase";
-import type { CitationFormData, GeneratedCitation, StyleKey, SourceType } from "../tools/referencer/Types";
-import { generateCitation } from "../tools/referencer/engine/CitationEngine";
+import type { GeneratedCitation, StyleKey } from "../tools/referencer/Types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+/** A citation as persisted inside the jsonb array on the list row */
+export interface PersistedCitation {
+  type:           string;
+  icon:           string;
+  html:           string;
+  plainText:      string;
+  inlineCitation: string;
+  style:          StyleKey;
+  savedAt:        string;
+}
+
+/** Full reference_list row from Supabase */
 export interface ReferenceList {
-  id:             string;
-  user_id:        string;
-  name:           string;
-  created_at:     string;
-  updated_at:     string;
+  id:         string;
+  user_id:    string;
+  name:       string;
+  citations:  PersistedCitation[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** Summary shape used in grid cards (no full citations array needed) */
+export type ReferenceListSummary = Omit<ReferenceList, "citations"> & {
   citation_count: number;
-}
+};
 
-export interface ListCitation extends GeneratedCitation {
-  dbId:     string;
-  style:    StyleKey;
-  listId:   string;
-  savedAt:  string;
-}
+// ─── Internal helpers ─────────────────────────────────────────────────────────
 
-// ─── Lists CRUD ───────────────────────────────────────────────────────────────
-
-export async function fetchLists(userId: string): Promise<ReferenceList[]> {
-  const { data, error } = await supabase
-    .from("reference_lists")
-    .select("*, citations(count)")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
-
-  if (error) { console.error("[lists] fetch:", error.message); return []; }
-
-  return (data as any[]).map((row) => ({
+function toSummary(row: ReferenceList): ReferenceListSummary {
+  return {
     id:             row.id,
     user_id:        row.user_id,
     name:           row.name,
+    citation_count: Array.isArray(row.citations) ? row.citations.length : 0,
     created_at:     row.created_at,
     updated_at:     row.updated_at,
-    citation_count: row.citations?.[0]?.count ?? 0,
-  }));
+  };
 }
 
-export async function createList(userId: string, name: string): Promise<ReferenceList | null> {
+// ─── Fetch all lists (summary) ────────────────────────────────────────────────
+
+export async function fetchLists(userId: string): Promise<ReferenceListSummary[]> {
   const { data, error } = await supabase
     .from("reference_lists")
-    .insert({ user_id: userId, name: name.trim() || "Untitled List" })
+    .select("id, user_id, name, citations, updated_at, created_at")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false });
+
+  if (error) { console.error("[lists] fetchLists:", error.message); return []; }
+  return (data as ReferenceList[]).map(toSummary);
+}
+
+// ─── Fetch single list with full citations ────────────────────────────────────
+
+export async function fetchList(listId: string): Promise<ReferenceList | null> {
+  const { data, error } = await supabase
+    .from("reference_lists")
+    .select("*")
+    .eq("id", listId)
+    .single();
+
+  if (error) { console.error("[lists] fetchList:", error.message); return null; }
+  return data as ReferenceList;
+}
+
+// ─── Create a new empty list ──────────────────────────────────────────────────
+
+export async function createList(userId: string, name: string): Promise<ReferenceListSummary | null> {
+  const { data, error } = await supabase
+    .from("reference_lists")
+    .insert({ user_id: userId, name: name.trim() || "Untitled List", citations: [] })
     .select("*")
     .single();
 
-  if (error) { console.error("[lists] create:", error.message); return null; }
-  return { ...(data as ReferenceList), citation_count: 0 };
+  if (error) { console.error("[lists] createList:", error.message); return null; }
+  return toSummary(data as ReferenceList);
 }
+
+// ─── Save a full set of citations as a new named list ─────────────────────────
+// Called from the Referencer's "Save List" modal.
+
+export async function saveList(
+  userId: string,
+  name: string,
+  generatedCitations: GeneratedCitation[],
+  style: StyleKey
+): Promise<ReferenceListSummary | null> {
+  const now = new Date().toISOString();
+
+  const persisted: PersistedCitation[] = generatedCitations.map((c) => ({
+    type:           c.type,
+    icon:           c.icon,
+    html:           c.html,
+    plainText:      c.plainText,
+    inlineCitation: c.inlineCitation,
+    style,
+    savedAt:        now,
+  }));
+
+  const { data, error } = await supabase
+    .from("reference_lists")
+    .insert({ user_id: userId, name: name.trim() || "Untitled List", citations: persisted, updated_at: now })
+    .select("*")
+    .single();
+
+  if (error) { console.error("[lists] saveList:", error.message); return null; }
+  return toSummary(data as ReferenceList);
+}
+
+// ─── Rename a list ────────────────────────────────────────────────────────────
 
 export async function renameList(listId: string, name: string): Promise<boolean> {
   const { error } = await supabase
@@ -58,9 +120,11 @@ export async function renameList(listId: string, name: string): Promise<boolean>
     .update({ name: name.trim() || "Untitled List", updated_at: new Date().toISOString() })
     .eq("id", listId);
 
-  if (error) { console.error("[lists] rename:", error.message); return false; }
+  if (error) { console.error("[lists] renameList:", error.message); return false; }
   return true;
 }
+
+// ─── Delete an entire list ────────────────────────────────────────────────────
 
 export async function removeList(listId: string): Promise<boolean> {
   const { error } = await supabase
@@ -68,78 +132,26 @@ export async function removeList(listId: string): Promise<boolean> {
     .delete()
     .eq("id", listId);
 
-  if (error) { console.error("[lists] delete:", error.message); return false; }
+  if (error) { console.error("[lists] removeList:", error.message); return false; }
   return true;
 }
 
-// ─── Citations within a list ──────────────────────────────────────────────────
+// ─── Remove a single citation by index, write back array ─────────────────────
 
-export async function fetchListCitations(listId: string): Promise<ListCitation[]> {
-  const { data, error } = await supabase
-    .from("citations")
-    .select("*")
-    .eq("list_id", listId)
-    .order("created_at", { ascending: false });
-
-  if (error) { console.error("[lists] fetch citations:", error.message); return []; }
-
-  const results: ListCitation[] = [];
-  for (const row of data as any[]) {
-    const g = generateCitation(
-      row.style as StyleKey,
-      row.source_type as SourceType,
-      row.form_data as CitationFormData
-    );
-    if (g) {
-      results.push({
-        ...g,
-        dbId:    row.id,
-        style:   row.style as StyleKey,
-        listId:  row.list_id,
-        savedAt: row.created_at,
-      });
-    }
-  }
-  return results;
-}
-
-export async function removeListCitation(dbId: string): Promise<boolean> {
-  const { error } = await supabase
-    .from("citations")
-    .delete()
-    .eq("id", dbId);
-
-  if (error) { console.error("[lists] delete citation:", error.message); return false; }
-  return true;
-}
-
-// ─── Save a citation into a list ─────────────────────────────────────────────
-
-export async function saveCitationToList(
-  userId: string,
+export async function removeCitationFromList(
   listId: string,
-  citation: GeneratedCitation,
-  style: StyleKey
-): Promise<string | null> {
-  // Also bump list updated_at so it floats to top
-  await supabase
+  citationIndex: number
+): Promise<PersistedCitation[] | null> {
+  const list = await fetchList(listId);
+  if (!list) return null;
+
+  const updated = list.citations.filter((_, i) => i !== citationIndex);
+
+  const { error } = await supabase
     .from("reference_lists")
-    .update({ updated_at: new Date().toISOString() })
+    .update({ citations: updated, updated_at: new Date().toISOString() })
     .eq("id", listId);
 
-  const { data, error } = await supabase
-    .from("citations")
-    .insert({
-      user_id:     userId,
-      list_id:     listId,
-      source_type: citation.type,
-      form_data:   citation.meta,
-      plain_text:  citation.plainText,
-      style,
-    })
-    .select("id")
-    .single();
-
-  if (error) { console.error("[lists] save citation:", error.message); return null; }
-  return (data as any).id as string;
+  if (error) { console.error("[lists] removeCitationFromList:", error.message); return null; }
+  return updated;
 }
