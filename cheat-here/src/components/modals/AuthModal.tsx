@@ -1,8 +1,10 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TbX, TbLoader2, TbMail, TbLock, TbCheck } from "react-icons/tb";
 import { useAuth } from "../../context/AuthContext";
 import { posthog } from "../../lib/posthog";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface AuthModalProps {
   isOpen:      boolean;
@@ -10,7 +12,10 @@ interface AuthModalProps {
   defaultTab?: "signin" | "signup";
 }
 
-type Tab = "signin" | "signup";
+type Tab        = "signin" | "signup";
+type CloseMethod = "x_button" | "backdrop" | "escape_key" | "success";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function friendlyError(message: string): string {
   if (message.includes("Invalid login credentials"))  return "Wrong email or password.";
@@ -41,6 +46,8 @@ function Divider() {
   );
 }
 
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: AuthModalProps) {
   const { signIn, signUp, signInWithGoogle } = useAuth();
 
@@ -52,13 +59,58 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
   const [error,         setError]         = useState<string | null>(null);
   const [done,          setDone]          = useState(false);
 
+  // ── DROP-OFF TRACKING ─────────────────────────────────────────────────────
+  //
+  // We track Auth_Modal_Closed ONLY when the user actively rejects the modal
+  // (X button, backdrop click, Escape key). We must NOT fire it when the modal
+  // closes after a successful auth, since that's a conversion, not a drop-off.
+  //
+  // Pattern: a ref records the close method. On unmount / isOpen→false, if the
+  // ref holds a "rejection" method we fire the event. If the modal closed
+  // because of success, closeMethodRef.current is set to "success" first,
+  // which suppresses the drop-off event.
+  //
+  // useRef (not useState) so updates are synchronous and don't cause re-renders
+  // between the "set close method" and "call onClose" calls.
+  const closeMethodRef  = useRef<CloseMethod | null>(null);
+  const openedTabRef    = useRef<Tab>(defaultTab); // track which tab was open at close time
+
+  // Sync the opened-tab ref whenever the modal opens
+  useEffect(() => {
+    if (isOpen) {
+      openedTabRef.current  = tab;
+      closeMethodRef.current = null; // reset on each open
+    }
+  }, [isOpen, tab]);
+
+  // Fire drop-off event when isOpen transitions false
+  useEffect(() => {
+    if (isOpen) return; // only react to close transitions
+    if (!closeMethodRef.current) return; // modal was never properly opened
+    if (closeMethodRef.current === "success") return; // conversion — not a drop-off
+
+    posthog.capture("Auth_Modal_Closed", {
+      method:   closeMethodRef.current,
+      tab:      openedTabRef.current,
+      had_input: email.length > 0 || password.length > 0,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]); // only run on open/close transitions
+
+  // ── Internal close handler ────────────────────────────────────────────────
+
   const reset = useCallback(() => {
     setEmail(""); setPassword(""); setError(null);
     setDone(false); setLoading(false); setGoogleLoading(false);
   }, []);
 
+  const close = useCallback((method: CloseMethod) => {
+    closeMethodRef.current = method;
+    reset();
+    onClose();
+  }, [reset, onClose]);
+
   const switchTab = (t: Tab) => { reset(); setTab(t); };
-  const handleClose = () => { reset(); onClose(); };
 
   // ── Google OAuth ─────────────────────────────────────────────────────────
 
@@ -67,7 +119,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
     setError(null);
     posthog.capture("Auth_Google_Clicked", { tab });
     const { error } = await signInWithGoogle();
-    // signInWithOAuth redirects — only reach here if it fails
+    // signInWithOAuth redirects the browser. We only reach here on error.
     setGoogleLoading(false);
     if (error) {
       posthog.capture("Auth_Sign_In_Failed", { method: "google", reason: error.message });
@@ -91,8 +143,9 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
         setError(friendlyError(error.message));
         return;
       }
-      // Success is captured in AuthContext onAuthStateChange (SIGNED_IN event)
-      handleClose();
+      // Auth_Sign_In_Success is captured in AuthContext (onAuthStateChange)
+      // so it fires for both email AND Google OAuth without duplication.
+      close("success");
     } else {
       posthog.capture("Auth_Sign_Up_Attempted", {});
       const { error } = await signUp(email, password);
@@ -104,27 +157,34 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
       }
       posthog.capture("Auth_Sign_Up_Success", {});
       setDone(true);
+      // Don't close — show the "check your inbox" confirmation state instead
     }
   };
 
+  // ── Keyboard handler ──────────────────────────────────────────────────────
+  // Attached to the modal panel's onKeyDown so it only fires when focus is
+  // inside the modal, not globally.
+
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter"  && !loading && !googleLoading) handleSubmit();
-    if (e.key === "Escape") handleClose();
+    if (e.key === "Enter"  && !loading && !googleLoading) void handleSubmit();
+    if (e.key === "Escape") close("escape_key");
   };
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
+          {/* Backdrop — click = drop-off */}
           <motion.div
             key="auth-bg"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={handleClose}
+            onClick={() => close("backdrop")}
             className="fixed inset-0 z-[60]"
             style={{ background: "rgba(0,0,0,0.72)", backdropFilter: "blur(8px)" }}
           />
 
+          {/* Panel */}
           <motion.div
             key="auth-panel"
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
@@ -141,7 +201,13 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
               {/* Mac titlebar */}
               <div className="flex items-center px-4 h-9 gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={handleClose} className="w-3 h-3 rounded-full flex items-center justify-center group" style={{ background: "#ff5f57" }}>
+                  {/* X button — explicit rejection */}
+                  <button
+                    onClick={() => close("x_button")}
+                    className="w-3 h-3 rounded-full flex items-center justify-center group"
+                    style={{ background: "#ff5f57" }}
+                    aria-label="Close"
+                  >
                     <TbX size={7} className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "#7a1f1a" }} />
                   </button>
                   <div className="w-3 h-3 rounded-full" style={{ background: "#febc2e", opacity: 0.5 }} />
@@ -154,6 +220,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
 
               <div className="p-6">
                 {done ? (
+                  // ── Signup confirmation ────────────────────────────────────
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center text-center gap-4 py-4">
                     <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(74,222,128,0.12)", border: "1px solid rgba(74,222,128,0.25)" }}>
                       <TbCheck size={22} style={{ color: "#4ade80" }} />
@@ -161,10 +228,17 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
                     <div>
                       <p className="font-semibold text-white text-[14px] mb-1" style={{ fontFamily: "'DM Sans', sans-serif" }}>Check your inbox</p>
                       <p className="text-[12px]" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'DM Sans', sans-serif" }}>
-                        We sent a confirmation link to <span style={{ color: "rgba(255,255,255,0.7)" }}>{email}</span>. Click it to activate your account.
+                        We sent a confirmation link to{" "}
+                        <span style={{ color: "rgba(255,255,255,0.7)" }}>{email}</span>.
+                        Click it to activate your account.
                       </p>
                     </div>
-                    <button onClick={handleClose} className="mt-2 w-full h-9 rounded-xl text-[12px] font-semibold" style={{ background: "rgba(74,222,128,0.15)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)", fontFamily: "'DM Sans', sans-serif" }}>
+                    {/* "Got it" after signup confirmation is a success close — not a drop-off */}
+                    <button
+                      onClick={() => close("success")}
+                      className="mt-2 w-full h-9 rounded-xl text-[12px] font-semibold"
+                      style={{ background: "rgba(74,222,128,0.15)", color: "#4ade80", border: "1px solid rgba(74,222,128,0.25)", fontFamily: "'DM Sans', sans-serif" }}
+                    >
                       Got it
                     </button>
                   </motion.div>
@@ -185,7 +259,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
 
                     {/* Google button */}
                     <motion.button
-                      onClick={handleGoogle}
+                      onClick={() => void handleGoogle()}
                       disabled={googleLoading || loading}
                       className="w-full h-10 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2.5"
                       style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.85)", border: "1px solid rgba(255,255,255,0.12)", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em", cursor: googleLoading || loading ? "not-allowed" : "pointer", transition: "all 0.15s ease" }}
@@ -221,7 +295,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
 
                     {/* Submit */}
                     <motion.button
-                      onClick={handleSubmit}
+                      onClick={() => void handleSubmit()}
                       disabled={loading || googleLoading}
                       className="mt-4 w-full h-10 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2"
                       style={{ background: loading || googleLoading ? "rgba(74,222,128,0.08)" : "#4ade80", color: loading || googleLoading ? "rgba(74,222,128,0.4)" : "#030a05", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em", cursor: loading || googleLoading ? "not-allowed" : "pointer", transition: "all 0.15s ease" }}
@@ -250,6 +324,8 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
     </AnimatePresence>
   );
 }
+
+// ─── Input field ──────────────────────────────────────────────────────────────
 
 function AuthField({ icon, type, placeholder, value, onChange, disabled }: {
   icon: React.ReactNode; type: string; placeholder: string;

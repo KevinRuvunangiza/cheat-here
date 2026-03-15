@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { CitationFormData, GeneratedCitation, SourceType, StyleKey } from "../Types";
 import { generateCitation } from "../engine/CitationEngine";
 import { SOURCE_TYPES } from "../config/Sourcetypes";
@@ -33,7 +33,54 @@ export function useReferencer() {
   const [copiedId,       setCopiedId]       = useState<number | null>(null);
   const [showNudge,      setShowNudge]      = useState(false);
 
-  // ── Handlers ────────────────────────────────────────────────────────────
+  // ── TRACKING: last generated ref ─────────────────────────────────────────
+  //
+  // WHY useRef + useEffect instead of calling trackEvent inside setCitations:
+  //
+  // React's state updater function (the callback form of setCitations) runs
+  // synchronously during the commit phase. Firing side-effects like
+  // posthog.capture() inside it is incorrect because:
+  //   1. React StrictMode double-invokes updaters in dev, doubling every event.
+  //   2. It couples analytics to the render cycle — if React batches or retries
+  //      the update, the event fires multiple times.
+  //
+  // The clean pattern is:
+  //   • handleGenerate stores a "pending event" in a ref
+  //   • A useEffect observes citations.length (the committed state) and
+  //     flushes the pending event exactly once after the state has settled
+  //
+  // This is the same pattern React docs recommend for "run once after state
+  // update" scenarios and is safe under StrictMode.
+
+  // Stores the metadata for the event we want to fire after the next generate.
+  // null means nothing is pending.
+  const pendingTrackRef = useRef<{
+    style:        StyleKey;
+    source_type:  SourceType;
+    is_logged_in: boolean;
+    ref_count:    number;
+  } | null>(null);
+
+  // Flush pending analytics after citations state has committed
+  useEffect(() => {
+    if (!pendingTrackRef.current) return;
+
+    const pending = pendingTrackRef.current;
+    pendingTrackRef.current = null; // consume immediately — do not fire again
+
+    trackEvent("Reference_Generated", pending);
+
+    // Nudge: show modal on exactly the 2nd reference for unauthenticated users.
+    // Checked here (not in handleGenerate) so we read the committed count, not
+    // an optimistic value from inside the updater function.
+    if (!pending.is_logged_in && pending.ref_count === 2) {
+      trackEvent("Nudge_Modal_Shown", { trigger: "second_reference" });
+      setShowNudge(true);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [citations.length]); // only re-run when the list grows or shrinks
+
+  // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handleTypeChange = useCallback((type: SourceType) => {
     setSelectedType(type);
@@ -47,33 +94,35 @@ export function useReferencer() {
 
   const handleGenerate = useCallback(() => {
     setError(null);
+
     const result = generateCitation(selectedStyle, selectedType, formData);
     if (!result) {
       setError("Please fill in all required fields (Author, Year, Title).");
       return;
     }
 
+    // Stage the tracking payload BEFORE updating state.
+    // The useEffect above will read it after React commits the new citations array.
+    pendingTrackRef.current = {
+      style:        selectedStyle,
+      source_type:  selectedType,
+      is_logged_in: !!user,
+      ref_count:    0, // will be overwritten with the real count below
+    };
+
     setCitations((prev) => {
       const next = [result, ...prev];
-
-      trackEvent("Reference_Generated", {
-        style:        selectedStyle,
-        source_type:  selectedType,
-        is_logged_in: !!user,
-        ref_count:    next.length,
-      });
-
-      // Nudge guest users on their 2nd reference
-      if (!user && next.length === 2) {
-        trackEvent("Nudge_Modal_Shown", { trigger: "second_reference" });
-        setShowNudge(true);
+      // Update the pending ref with the accurate post-update count.
+      // This is safe inside the updater — we're only mutating a ref, not
+      // triggering any state or side-effects.
+      if (pendingTrackRef.current) {
+        pendingTrackRef.current.ref_count = next.length;
       }
-
       return next;
     });
 
     setIsFormVisible(false);
-  }, [selectedStyle, selectedType, formData, user, trackEvent]);
+  }, [selectedStyle, selectedType, formData, user]);
 
   const dismissNudge = useCallback(() => setShowNudge(false), []);
 
@@ -120,7 +169,10 @@ export function useReferencer() {
     setError(null);
   }, []);
 
-  const loadCitationsFromList = useCallback((persisted: { type: string; icon: string; html: string; plainText: string; inlineCitation: string }[]) => {
+  const loadCitationsFromList = useCallback((persisted: {
+    type: string; icon: string; html: string;
+    plainText: string; inlineCitation: string;
+  }[]) => {
     const loaded: GeneratedCitation[] = persisted.map((c, i) => ({
       id:             Date.now() + i,
       type:           c.type as SourceType,
@@ -128,14 +180,19 @@ export function useReferencer() {
       html:           c.html,
       plainText:      c.plainText,
       inlineCitation: c.inlineCitation,
-      meta:           { type: c.type as SourceType, author: "", year: "", pageName: "", isOrg: false } as CitationFormData,
+      meta: {
+        type: c.type as SourceType, author: "", year: "", pageName: "", isOrg: false,
+      } as CitationFormData,
     }));
     setCitations(loaded);
   }, []);
 
   const clearCitations = useCallback(() => setCitations([]), []);
 
-  const toggleForm = useCallback(() => { setIsFormVisible((p) => !p); setError(null); }, []);
+  const toggleForm = useCallback(() => {
+    setIsFormVisible((p) => !p);
+    setError(null);
+  }, []);
 
   return {
     selectedStyle, selectedType, formData, citations,
