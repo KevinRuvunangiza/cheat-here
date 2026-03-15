@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TbX, TbArrowRight } from "react-icons/tb";
 import { posthog } from "../../lib/posthog";
@@ -5,63 +6,88 @@ import { posthog } from "../../lib/posthog";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface GuestNudgeModalProps {
-  isOpen:    boolean;
-  trigger:   "second_reference" | "save_button";
-  onClose:   () => void;
-  onSignUp:  () => void;
-  onSignIn:  () => void;
+  isOpen:   boolean;
+  trigger:  "second_reference" | "save_button";
+  onClose:  () => void;
+  onSignUp: () => void;
+  onSignIn: () => void;
 }
 
-// ─── ASCII mascot ─────────────────────────────────────────────────────────────
+type DismissMethod = "x_button" | "backdrop" | "maybe_later";
 
-const WIZARD = `∧＿∧`;
-
-// ─── Copy variants per trigger ────────────────────────────────────────────────
+// ─── Copy variants ────────────────────────────────────────────────────────────
 
 const COPY = {
   second_reference: {
     bubble: "Nice work! Sign up free to save your references and never lose them.",
-    sub:    "Takes 10 seconds. No credit card needed.",
+    sub:    "Takes 10 seconds. No credit card.",
   },
   save_button: {
     bubble: "Whoa there! You need an account to save this masterpiece.",
     sub:    "Free account. No credit card. Forever.",
   },
-};
+} as const;
+
+const WIZARD = `∧＿∧`;
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function GuestNudgeModal({
   isOpen, trigger, onClose, onSignUp, onSignIn,
 }: GuestNudgeModalProps) {
-
   const copy = COPY[trigger];
 
+  // ── DROP-OFF TRACKING ─────────────────────────────────────────────────────
+  // Same pattern as AuthModal: track dismissal method on isOpen → false,
+  // but suppress the event when the user clicked a CTA (conversion path).
+  // CTA clicks set dismissMethodRef to null before calling onClose so the
+  // useEffect knows not to fire a drop-off event.
+  const dismissMethodRef = useRef<DismissMethod | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      dismissMethodRef.current = null; // reset on each open
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) return;
+    if (!dismissMethodRef.current) return; // CTA was clicked — not a drop-off
+
+    posthog.capture("Nudge_Modal_Dismissed", { method: dismissMethodRef.current });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  // ── Handlers ─────────────────────────────────────────────────────────────
+
+  const dismiss = (method: DismissMethod) => {
+    dismissMethodRef.current = method;
+    onClose();
+  };
+
   const handleSignUp = () => {
+    // CTA click — set ref to null so the drop-off effect doesn't fire
+    dismissMethodRef.current = null;
     posthog.capture("Nudge_CTA_Clicked", { cta: "sign_up" });
     onSignUp();
   };
 
   const handleSignIn = () => {
+    dismissMethodRef.current = null;
     posthog.capture("Nudge_CTA_Clicked", { cta: "sign_in" });
     onSignIn();
-  };
-
-  const handleClose = () => {
-    posthog.capture("Nudge_Modal_Dismissed", {});
-    onClose();
   };
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {/* Backdrop — click = drop-off */}
           <motion.div
             key="gnm-bg"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            onClick={handleClose}
+            onClick={() => dismiss("backdrop")}
             className="fixed inset-0 z-[60]"
             style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }}
           />
@@ -79,18 +105,19 @@ export default function GuestNudgeModal({
               className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl overflow-hidden pointer-events-auto"
               style={{ background: "rgba(11,11,15,0.99)", border: "1px solid rgba(255,255,255,0.09)", boxShadow: "0 0 0 1px rgba(0,0,0,0.6), 0 -8px 40px rgba(0,0,0,0.5), 0 32px 64px rgba(0,0,0,0.8)" }}
             >
-              {/* Drag handle — mobile only */}
+              {/* Mobile drag handle */}
               <div className="flex justify-center pt-3 pb-1 sm:hidden">
                 <div className="w-10 h-1 rounded-full" style={{ background: "rgba(255,255,255,0.12)" }} />
               </div>
 
-              {/* Mac titlebar — desktop only */}
+              {/* Mac titlebar — desktop */}
               <div className="hidden sm:flex items-center px-4 h-9" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}>
                 <div className="flex items-center gap-1.5">
                   <button
-                    onClick={handleClose}
+                    onClick={() => dismiss("x_button")}
                     className="w-3 h-3 rounded-full flex items-center justify-center group"
                     style={{ background: "#ff5f57" }}
+                    aria-label="Close"
                   >
                     <TbX size={7} className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "#7a1f1a" }} />
                   </button>
@@ -117,7 +144,6 @@ export default function GuestNudgeModal({
                     <p className="text-[13px] font-semibold leading-snug" style={{ color: "rgba(255,255,255,0.85)", fontFamily: "'DM Sans', sans-serif" }}>
                       {copy.bubble}
                     </p>
-                    {/* Bubble tail */}
                     <div
                       className="absolute -bottom-[7px] left-5 w-3 h-3 rotate-45"
                       style={{ background: "rgba(74,222,128,0.1)", borderRight: "1px solid rgba(74,222,128,0.22)", borderBottom: "1px solid rgba(74,222,128,0.22)" }}
@@ -176,9 +202,9 @@ export default function GuestNudgeModal({
                   </motion.button>
                 </motion.div>
 
-                {/* Dismiss link */}
+                {/* Maybe later — explicit soft rejection */}
                 <button
-                  onClick={handleClose}
+                  onClick={() => dismiss("maybe_later")}
                   className="text-[11px] transition-colors"
                   style={{ color: "rgba(255,255,255,0.2)", fontFamily: "ui-monospace, monospace", background: "none", border: "none", cursor: "pointer" }}
                   onMouseEnter={(e) => ((e.target as HTMLElement).style.color = "rgba(255,255,255,0.45)")}
@@ -186,7 +212,6 @@ export default function GuestNudgeModal({
                 >
                   maybe later
                 </button>
-
               </div>
             </div>
           </motion.div>

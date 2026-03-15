@@ -23,10 +23,11 @@ export interface TrackingEvents {
   Auth_Sign_In_Failed:     { method: "email" | "google"; reason: string };
   Auth_Sign_Up_Failed:     { reason: string };
   Auth_Signed_Out:         Record<string, never>;
+  Auth_Modal_Closed: { method: "x_button" | "backdrop" | "escape_key"; tab: "signin" | "signup"; had_input: boolean };
 
   // ── Nudge modal ────────────────────────────────────────────────────────────
   Nudge_Modal_Shown:     { trigger: "second_reference" | "save_button" };
-  Nudge_Modal_Dismissed: Record<string, never>;
+  Nudge_Modal_Dismissed: { method: "x_button" | "backdrop" | "maybe_later" };
   Nudge_CTA_Clicked:     { cta: "sign_up" | "sign_in" };
 
   // ── Referencer ────────────────────────────────────────────────────────────
