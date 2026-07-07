@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/layouts/Navbar";
-import Footer from "./components/layouts/Footer";
+import LegalFooter from "./components/layouts/LegalFooter";
 import Hero from "./components/sections/Hero";
 import Arsenal from "./components/sections/Arsenal";
 import About from "./components/sections/About";
@@ -60,7 +60,7 @@ export default function App() {
             <Route path="/referencer" element={<ReferencerPage />} />
             <Route path="/dashboard"  element={<DashboardPage />} />
           </Routes>
-          <Footer />
+          <LegalFooter />
         </div>
       </div>
     </BrowserRouter>
