@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import PolicyModal from "./PolicyModal";
+import PolicyModal from "../PolicyModal";
 
 interface PolicyItem {
   key: "pricing" | "refund" | "cancellation" | "terms";

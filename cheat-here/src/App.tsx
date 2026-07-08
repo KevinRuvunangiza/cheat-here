@@ -56,16 +56,18 @@ export default function App() {
             }}
           />
 
-        <div className="relative z-10">
-          <PostHogPageTracker />
-          <Navbar />
-          <Routes>
-            <Route path="/"           element={<LandingPage />} />
-            <Route path="/about"      element={<About />} />
-            <Route path="/referencer" element={<ReferencerPage />} />
-            <Route path="/dashboard"  element={<DashboardPage />} />
-          </Routes>
-          <LegalFooter />
+          <div className="relative z-10">
+            <PostHogPageTracker />
+            <Navbar />
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/referencer" element={<ReferencerPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/detector" element={<AIDetector />} />
+            </Routes>
+            <LegalFooter />
+          </div>
         </div>
       </BrowserRouter>
     </AuthProvider>
