@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/layouts/Navbar";
-import Footer from "./components/layouts/Footer";
+import LegalFooter from "./components/layouts/LegalFooter";
 import Hero from "./components/sections/Hero";
 import Arsenal from "./components/sections/Arsenal";
 import About from "./components/sections/About";
@@ -56,18 +56,16 @@ export default function App() {
             }}
           />
 
-          <div className="relative z-10">
-            <PostHogPageTracker />
-            <Navbar />
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/referencer" element={<ReferencerPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-               <Route path="/detector" element={<AIDetector />} />
-            </Routes>
-            <Footer />
-          </div>
+        <div className="relative z-10">
+          <PostHogPageTracker />
+          <Navbar />
+          <Routes>
+            <Route path="/"           element={<LandingPage />} />
+            <Route path="/about"      element={<About />} />
+            <Route path="/referencer" element={<ReferencerPage />} />
+            <Route path="/dashboard"  element={<DashboardPage />} />
+          </Routes>
+          <LegalFooter />
         </div>
       </BrowserRouter>
     </AuthProvider>
