@@ -168,9 +168,6 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
 
       if (parsed.kind === "book_search") {
         setState((s) => ({ ...s, status: "detecting", detectedKind: "book_search", error: null }));
-        debounceRef.current = setTimeout(() => {
-          runBookSearch(parsed.normalised);
-        }, 500);
       } else {
         setState({
           status: "detecting",
@@ -180,8 +177,15 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
         });
       }
     },
-    [runBookSearch]
+    []
   );
+
+  const handleConfirmSearch = useCallback(async () => {
+    const parsed = parseInput(query);
+    if (!parsed || parsed.kind !== "book_search") return;
+
+    await runBookSearch(parsed.normalised);
+  }, [query, runBookSearch]);
 
   const handleSubmit = useCallback(async () => {
     const parsed = parseInput(query);
@@ -291,6 +295,7 @@ export function useMagicSearch({ onSuccess, onError }: UseMagicSearchOptions) {
     state,
     badge,
     handleQueryChange,
+    handleConfirmSearch,
     handleSubmit,
     handlePickResult,
     handleClear,
