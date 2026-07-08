@@ -393,7 +393,7 @@ export default function AIDetector() {
           </motion.aside>
         </div>
       </main>
-
+      
       <p className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-[0.24em] text-[#666666] sm:text-[11px]">
         *ai detectors are not 100% accurate and can make mistakes. human verification is advised.
       </p>
