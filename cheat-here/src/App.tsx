@@ -9,6 +9,7 @@ import ReferencerPage from "./pages/Referencer";
 import DashboardPage from "./pages/DashBoard";
 import SEO from "./components/SEO";
 import PostHogPageTracker from "./components/PostHogPageTracker";
+import AIDetector from "./pages/AIDetector";
 
 // ─── Page Wrappers ────────────────────────────────────────────────────────────
 
@@ -32,24 +33,28 @@ function LandingPage() {
 export default function App() {
   return (
     <AuthProvider>
-    <BrowserRouter>
-      <div
-        className="min-h-screen"
-        style={{ background: "#08080a", fontFamily: "'DM Sans', sans-serif", overflowX: "hidden" }}
-      >
-        {/* Grid texture — persists across all pages */}
-        {/* Google Fonts — dev fallback (index.html handles prod) */}
-        <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');`}</style>
+      <BrowserRouter>
         <div
-          className="fixed inset-0 pointer-events-none z-0"
+          className="min-h-screen"
           style={{
-            backgroundImage: `
+            background: "#08080a",
+            fontFamily: "'DM Sans', sans-serif",
+            overflowX: "hidden",
+          }}
+        >
+          {/* Grid texture — persists across all pages */}
+          {/* Google Fonts — dev fallback (index.html handles prod) */}
+          <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');`}</style>
+          <div
+            className="fixed inset-0 pointer-events-none z-0"
+            style={{
+              backgroundImage: `
               linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
               linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px)
             `,
-            backgroundSize: "72px 72px",
-          }}
-        />
+              backgroundSize: "72px 72px",
+            }}
+          />
 
         <div className="relative z-10">
           <PostHogPageTracker />
@@ -62,8 +67,7 @@ export default function App() {
           </Routes>
           <LegalFooter />
         </div>
-      </div>
-    </BrowserRouter>
+      </BrowserRouter>
     </AuthProvider>
   );
 }

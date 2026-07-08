@@ -12,6 +12,7 @@
     "packageJson": {
       "dependencies": [
         "npm:@eslint/js@^9.39.1",
+        "npm:@huggingface/transformers@^4.2.0",
         "npm:@netlify/functions@^5.1.2",
         "npm:@posthog/react@^1.8.2",
         "npm:@supabase/supabase-js@^2.99.1",

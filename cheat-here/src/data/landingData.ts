@@ -8,7 +8,7 @@ import type { NavTool, FeatureCard } from "../types";
 
 export const NAV_TOOLS: NavTool[] = [
   { id: "referencer", label: "Referencer", icon: TbQuote,   path: "/referencer" },
-  { id: "detector",   label: "AI Detector", icon: TbScan,   disabled: true },
+  { id: "detector",   label: "AI Detector", icon: TbScan,   path: "/detector" },
   { id: "humanizer",  label: "AI Humanizer", icon: TbWand,  disabled: true },
   { id: "editor",     label: "Unified Editor", icon: TbLayout2, disabled: true },
 ];
@@ -29,11 +29,12 @@ export const FEATURES: FeatureCard[] = [
   {
     id: "detector",
     icon: TbScan,
-    status: "COMING SOON",
-    statusColor: "#facc15",
+    status: "WORK IN PROGRESS",
+    statusColor: "#8b5cf6",
     title: "AI Detector",
     tagline: "Know what Turnitin knows before you submit.",
     body: "Run your work through the same lens the university uses. See your risk score. Fix it before it's too late.",
+    path: "/detector",
   },
   {
     id: "humanizer",

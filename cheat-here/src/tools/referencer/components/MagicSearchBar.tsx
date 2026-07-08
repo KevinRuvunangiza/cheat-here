@@ -13,7 +13,7 @@ interface MagicSearchBarProps {
 export default function MagicSearchBar({ onSuccess, onError }: MagicSearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { query, state, badge, handleQueryChange, handleSubmit, handlePickResult, handleClear } =
+  const { query, state, badge, handleQueryChange, handleConfirmSearch, handleSubmit, handlePickResult, handleClear } =
     useMagicSearch({ onSuccess, onError });
 
   const isFetching  = state.status === "fetching";
@@ -23,9 +23,16 @@ export default function MagicSearchBar({ onSuccess, onError }: MagicSearchBarPro
   const hasQuery    = query.length > 0;
   const showResults = state.status === "results" && state.searchResults.length > 0;
   const isExactKind = state.detectedKind && state.detectedKind !== "book_search";
+  const isBookSearch = state.detectedKind === "book_search";
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && isExactKind) handleSubmit();
+    if (e.key === "Enter") {
+      if (isExactKind) {
+        handleSubmit();
+      } else if (isBookSearch) {
+        handleConfirmSearch();
+      }
+    }
     if (e.key === "Escape") handleClear();
   }
 
@@ -79,7 +86,6 @@ export default function MagicSearchBar({ onSuccess, onError }: MagicSearchBarPro
           placeholder="Title, URL, DOI, ISBN, or YouTube link..."
           className="flex-1 bg-transparent text-[12px] outline-none placeholder:text-[rgba(255,255,255,0.18)]"
           style={{ color: "rgba(255,255,255,0.75)", fontFamily: "'DM Sans', sans-serif" }}
-          disabled={isSpinning}
           autoComplete="off"
           spellCheck={false}
         />
@@ -103,14 +109,14 @@ export default function MagicSearchBar({ onSuccess, onError }: MagicSearchBarPro
           )}
         </AnimatePresence>
 
-        {/* Generate — only shown for exact-match kinds (ISBN, DOI, URL, YouTube) */}
+        {/* Confirm action — shown for exact-match kinds and book search */}
         <AnimatePresence>
-          {isExactKind && (
+          {(isExactKind || isBookSearch) && (
             <motion.button
               initial={{ opacity: 0, width: 0 }}
               animate={{ opacity: 1, width: "auto" }}
               exit={{ opacity: 0, width: 0 }}
-              onClick={handleSubmit}
+              onClick={isExactKind ? handleSubmit : handleConfirmSearch}
               disabled={isSpinning}
               className="flex items-center gap-1.5 px-3 h-7 rounded-lg text-[11px] font-semibold flex-shrink-0 overflow-hidden"
               style={{
@@ -125,7 +131,7 @@ export default function MagicSearchBar({ onSuccess, onError }: MagicSearchBarPro
               transition={{ duration: 0.15 }}
             >
               <TbSparkles size={11} />
-              {isFetching ? "Fetching..." : "Generate"}
+              {isFetching ? "Fetching..." : isBookSearch ? "Search" : "Generate"}
             </motion.button>
           )}
         </AnimatePresence>

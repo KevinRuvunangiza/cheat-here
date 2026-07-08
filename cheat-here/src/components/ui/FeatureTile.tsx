@@ -121,15 +121,15 @@ export default function FeatureTile({ feature, index }: FeatureTileProps) {
           {feature.body}
         </p>
 
-        {isLive && feature.path && (
+        {feature.path && (
           <Link to={feature.path} style={{ textDecoration: "none" }}>
             <motion.div
               className="mt-5 flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer w-fit"
-              style={{ color: "#4ade80", fontFamily: "'DM Sans', sans-serif" }}
+              style={{ color: isLive ? "#4ade80" : feature.statusColor, fontFamily: "'DM Sans', sans-serif" }}
               whileHover={{ gap: "8px" } as never}
               transition={{ duration: 0.15 }}
             >
-              Use it now <TbArrowRight size={12} />
+              {isLive ? "Use it now" : "Try it out"} <TbArrowRight size={12} />
             </motion.div>
           </Link>
         )}
