@@ -6,6 +6,7 @@ interface DetectionResult {
   aiPercentage: number;
   humanPercentage: number;
   confidence: string;
+  sentenceScores: Array<{ sentence: string; aiScore: number }>;
 }
 
 interface WorkerProgressPayload {
@@ -17,6 +18,8 @@ interface WorkerMessagePayload {
   status: "progress" | "complete" | "error";
   data?: WorkerProgressPayload;
   output?: Array<{ label?: string; score?: number }>;
+  overallAiPercentage?: number;
+  sentenceScores?: Array<{ sentence: string; aiScore: number }>;
   error?: string;
 }
 
@@ -48,6 +51,36 @@ const CircularScore = ({ value, label }: { value: number; label: string }) => {
   );
 };
 
+function getSentenceHighlightStyle(score: number) {
+  const clamped = Math.max(0, Math.min(100, score));
+
+  let r = 34;
+  let g = 197;
+  let b = 94;
+
+  if (clamped <= 30) {
+    const t = clamped / 30;
+    r = Math.round(34 + (250 - 34) * t);
+    g = Math.round(197 + (204 - 197) * t);
+    b = Math.round(94 + (21 - 94) * t);
+  } else if (clamped <= 70) {
+    const t = (clamped - 30) / 40;
+    r = Math.round(250 + (239 - 250) * t);
+    g = Math.round(204 + (68 - 204) * t);
+    b = Math.round(21 + (68 - 21) * t);
+  } else {
+    r = 239;
+    g = 68;
+    b = 68;
+  }
+
+  return {
+    backgroundColor: `rgba(${r}, ${g}, ${b}, 0.18)`,
+    border: `1px solid rgba(${r}, ${g}, ${b}, 0.28)`,
+    color: clamped > 70 ? "#fef2f2" : "#f5f5f5",
+  };
+}
+
 export default function AIDetector() {
   const [text, setText] = useState("");
   const [isDetecting, setIsDetecting] = useState(false);
@@ -66,7 +99,7 @@ export default function AIDetector() {
     workerRef.current = worker;
 
     const handleMessage = (event: MessageEvent<WorkerMessagePayload>) => {
-      const { status, data, output, error } = event.data;
+      const { status, data, output, overallAiPercentage, sentenceScores, error } = event.data;
 
       if (status === "progress") {
         const loaded = data?.loaded ?? 0;
@@ -90,13 +123,14 @@ export default function AIDetector() {
           return label.includes("human") || label.includes("real") || label.includes("label_0") || label === "0";
         });
 
-        const aiPercentage = Math.max(0, Math.min(100, Math.round((aiEntry?.score ?? 0) * 100)));
+        const aiPercentage = Math.max(0, Math.min(100, Math.round((overallAiPercentage ?? (aiEntry?.score ?? 0) * 100))));
         const humanPercentage = Math.max(0, Math.min(100, Math.round((humanEntry?.score ?? 0) * 100)));
 
         setResult({
           aiPercentage,
           humanPercentage,
           confidence: aiPercentage >= humanPercentage ? "Likely AI-assisted phrasing" : "Likely human-style phrasing",
+          sentenceScores: Array.isArray(sentenceScores) ? sentenceScores : [],
         });
         setDownloadProgress(100);
         setIsDetecting(false);
@@ -202,23 +236,71 @@ export default function AIDetector() {
                   )}
                 </AnimatePresence>
 
-                <div className="mt-3 flex flex-col gap-3 border-t border-white/10 px-2 pt-3 sm:flex-row sm:items-center sm:justify-between sm:px-3">
-                  <div className="flex items-center gap-3 text-[12px] uppercase tracking-[0.3em] text-[#666666]">
+                <div className="mt-3 flex flex-col gap-4 border-t border-white/10 px-2 pt-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] uppercase tracking-[0.3em] text-[#666666]">
                     <span>{wordCount} words</span>
                     <span className="text-white/20">•</span>
                     <span>{text.length} chars</span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleDetect}
-                    disabled={isDetecting || !text.trim()}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-[#666666]"
-                  >
-                    <FiCpu className="text-sm" />
-                    {isDetecting ? "Scanning…" : "Detect Text"}
-                  </button>
+                  <div className="flex flex-col items-start gap-2 sm:items-end">
+                    <button
+                      type="button"
+                      onClick={handleDetect}
+                      disabled={isDetecting || !text.trim() || wordCount < 15 || text.trim().length < 80}
+                      className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-[#666666]"
+                    >
+                      <FiCpu className="text-sm" />
+                      {isDetecting ? "Scanning…" : "Detect Text"}
+                    </button>
+                    {text.trim().length > 0 && (wordCount < 15 || text.trim().length < 80) ? (
+                      <p className="max-w-[280px] text-left text-[11px] uppercase tracking-[0.24em] text-[#777777] sm:text-right">
+                        Please enter at least 15 words and 80 characters for analysis.
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
+
+                {result?.sentenceScores?.length ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-4 rounded-[22px] border border-white/10 bg-[#080808] p-3 sm:p-4"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.3em] text-[#666666]">Sentence-level view</p>
+                        <p className="mt-1 text-sm text-[#999999]">Highlighted sentences show where the model is most confident.</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-[#666666]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                          Low
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-amber-300">
+                          <span className="h-2 w-2 rounded-full bg-amber-400" />
+                          Mixed
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-rose-300">
+                          <span className="h-2 w-2 rounded-full bg-rose-400" />
+                          High
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 rounded-[18px] border border-white/10 bg-[#050505] p-3 text-sm leading-8 text-[#f2f2f2] whitespace-pre-wrap">
+                      {result.sentenceScores.map((entry, index) => (
+                        <span
+                          key={`${entry.sentence}-${index}`}
+                          className="mr-1.5 inline-flex rounded-md px-1.5 py-1"
+                          style={getSentenceHighlightStyle(entry.aiScore)}
+                        >
+                          {entry.sentence}
+                        </span>
+                      ))}
+                    </div>
+                  </motion.div>
+                ) : null}
               </div>
             </div>
           </motion.section>
