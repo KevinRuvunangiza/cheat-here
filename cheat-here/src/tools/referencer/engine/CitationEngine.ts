@@ -4,7 +4,7 @@ import { iieHarvardStyle } from "../styles/IieHarvard";
 // ─── Style Registry ───────────────────────────────────────────────────────────
 // To add a new style: import it and add it here. Nothing else changes.
 
-const STYLE_REGISTRY: Record<StyleKey, CitationStyle> = {
+const STYLE_REGISTRY: Partial<Record<StyleKey, CitationStyle>> = {
   IIE_HARVARD: iieHarvardStyle,
   // APA:     apaStyle,        ← drop in when ready
   // MLA:     mlaStyle,        ← drop in when ready

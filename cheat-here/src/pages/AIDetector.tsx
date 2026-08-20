@@ -81,12 +81,14 @@ function getSentenceHighlightStyle(score: number) {
   };
 }
 
+import { detectorWorker, type WorkerMessagePayload } from "../lib/detectorWorker";
+
 export default function AIDetector() {
   const [text, setText] = useState("");
   const [isDetecting, setIsDetecting] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [result, setResult] = useState<DetectionResult | null>(null);
-  const workerRef = useRef<Worker | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const wordCount = useMemo(() => {
     const trimmed = text.trim();
@@ -95,11 +97,8 @@ export default function AIDetector() {
   }, [text]);
 
   useEffect(() => {
-    const worker = new Worker(new URL("../worker.ts", import.meta.url), { type: "module" });
-    workerRef.current = worker;
-
-    const handleMessage = (event: MessageEvent<WorkerMessagePayload>) => {
-      const { status, data, output, overallAiPercentage, sentenceScores, error } = event.data;
+    const handleMessage = (dataPayload: WorkerMessagePayload) => {
+      const { status, data, output, overallAiPercentage, sentenceScores, error } = dataPayload;
 
       if (status === "progress") {
         const loaded = data?.loaded ?? 0;
@@ -134,22 +133,22 @@ export default function AIDetector() {
         });
         setDownloadProgress(100);
         setIsDetecting(false);
+        setErrorMsg(null);
         return;
       }
 
       if (status === "error") {
-        console.error(error ?? "Worker failed to process text");
+        setErrorMsg(error ?? "Detection failed. Please try again.");
         setIsDetecting(false);
         setDownloadProgress(0);
+        detectorWorker.reset();
       }
     };
 
-    worker.addEventListener("message", handleMessage);
+    detectorWorker.addListener(handleMessage);
 
     return () => {
-      worker.removeEventListener("message", handleMessage);
-      worker.terminate();
-      workerRef.current = null;
+      detectorWorker.removeListener(handleMessage);
     };
   }, []);
 
@@ -157,11 +156,18 @@ export default function AIDetector() {
     const trimmed = text.trim();
     if (!trimmed || wordCount < 15 || trimmed.length < 80) return;
 
+    if (wordCount > 2500 || trimmed.length > 15000) {
+      setErrorMsg("Please keep text under 2,500 words (15,000 characters) for analysis.");
+      return;
+    }
+
+    setErrorMsg(null);
     setIsDetecting(true);
     setResult(null);
     setDownloadProgress(0);
 
-    workerRef.current?.postMessage({ text: trimmed });
+    const worker = detectorWorker.get();
+    worker.postMessage({ text: trimmed });
   };
 
   return (
@@ -235,6 +241,12 @@ export default function AIDetector() {
                     </motion.div>
                   )}
                 </AnimatePresence>
+
+                {errorMsg && (
+                  <div className="mt-3 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-300">
+                    ⚠️ {errorMsg}
+                  </div>
+                )}
 
                 <div className="mt-3 flex flex-col gap-4 border-t border-white/10 px-2 pt-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-3">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] uppercase tracking-[0.3em] text-[#666666]">

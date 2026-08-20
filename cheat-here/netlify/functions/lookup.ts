@@ -6,11 +6,19 @@ import { fetchWebsite }    from "./lib/fetchWebsite";
 import type { LookupResponse } from "../../src/tools/referencer/lib/magicSearch.types";
 
 export default async function handler(req: Request, _ctx: Context): Promise<Response> {
-  // CORS headers — required for browser requests
+  const ALLOWED_ORIGINS = [
+    "https://cheathere.co.za",
+    "http://localhost:5173",
+    "http://localhost:8888",
+  ];
+  const origin = req.headers.get("origin") ?? "";
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+
   const headers = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Content-Type": "application/json",
+    "Vary": "Origin",
   };
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });

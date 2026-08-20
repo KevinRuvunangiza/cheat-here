@@ -42,6 +42,9 @@ export default function ConfirmModal({
             className="fixed inset-0 z-[71] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-modal-title"
               className="w-full max-w-sm rounded-2xl overflow-hidden pointer-events-auto"
               style={{
                 background: "rgba(12,12,16,0.99)",
@@ -63,6 +66,7 @@ export default function ConfirmModal({
                   </div>
                   <div>
                     <h2
+                      id="confirm-modal-title"
                       className="font-black text-white text-[15px] mb-1"
                       style={{ fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.025em" }}
                     >

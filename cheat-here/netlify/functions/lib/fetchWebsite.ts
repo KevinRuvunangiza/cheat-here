@@ -8,7 +8,24 @@ interface JsonLdNode {
   author?: { name?: string }[] | { name?: string } | string;
 }
 
+function isSafeUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (!["http:", "https:"].includes(u.protocol)) return false;
+    const h = u.hostname;
+    if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1|localhost)/i.test(h))
+      return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchWebsite(url: string): Promise<LookupResponse> {
+  if (!isSafeUrl(url)) {
+    return { ok: false, message: "Invalid or disallowed URL." };
+  }
+
   let res: Response;
   try {
     res = await fetch(url, {

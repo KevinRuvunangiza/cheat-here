@@ -4,6 +4,7 @@ import { HelmetProvider } from "react-helmet-async";
 import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import { initPostHog } from "./lib/posthog";
+import ErrorBoundary from "./components/ErrorBoundary";
 import "./App.css"
 import App from "./App";
 
@@ -15,10 +16,12 @@ if (!root) throw new Error("Root element #root not found in index.html");
 
 createRoot(root).render(
   <StrictMode>
-    <PostHogProvider client={posthog}>
-      <HelmetProvider>
-        <App />
-      </HelmetProvider>
-    </PostHogProvider>
+    <ErrorBoundary>
+      <PostHogProvider client={posthog}>
+        <HelmetProvider>
+          <App />
+        </HelmetProvider>
+      </PostHogProvider>
+    </ErrorBoundary>
   </StrictMode>
 );

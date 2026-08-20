@@ -74,6 +74,9 @@ export default function EditListModal({
             className="fixed inset-0 z-[71] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={mode === "create" ? "Create List" : "Rename List"}
               className="w-full max-w-sm rounded-2xl overflow-hidden pointer-events-auto"
               style={{
                 background: "rgba(12,12,16,0.99)",

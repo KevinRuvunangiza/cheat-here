@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/layouts/Navbar";
@@ -9,7 +10,9 @@ import ReferencerPage from "./pages/Referencer";
 import DashboardPage from "./pages/DashBoard";
 import SEO from "./components/SEO";
 import PostHogPageTracker from "./components/PostHogPageTracker";
-import AIDetector from "./pages/AIDetector";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+const AIDetector = lazy(() => import("./pages/AIDetector"));
 
 // ─── Page Wrappers ────────────────────────────────────────────────────────────
 
@@ -43,8 +46,6 @@ export default function App() {
           }}
         >
           {/* Grid texture — persists across all pages */}
-          {/* Google Fonts — dev fallback (index.html handles prod) */}
-          <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');`}</style>
           <div
             className="fixed inset-0 pointer-events-none z-0"
             style={{
@@ -63,8 +64,22 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/about" element={<About />} />
               <Route path="/referencer" element={<ReferencerPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/detector" element={<AIDetector />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/detector"
+                element={
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-[#666666] text-sm">Loading AI Detector…</div>}>
+                    <AIDetector />
+                  </Suspense>
+                }
+              />
             </Routes>
             <LegalFooter />
           </div>

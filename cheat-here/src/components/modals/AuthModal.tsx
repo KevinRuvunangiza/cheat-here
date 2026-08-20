@@ -194,6 +194,9 @@ export default function AuthModal({ isOpen, onClose, defaultTab = "signin" }: Au
             className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Authentication Modal"
               className="w-full max-w-sm rounded-2xl overflow-hidden pointer-events-auto"
               style={{ background: "rgba(11,11,15,0.99)", border: "1px solid rgba(255,255,255,0.09)", boxShadow: "0 0 0 1px rgba(0,0,0,0.5), 0 32px 64px rgba(0,0,0,0.85)" }}
               onKeyDown={onKeyDown}

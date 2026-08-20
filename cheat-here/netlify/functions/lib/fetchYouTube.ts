@@ -14,7 +14,7 @@ export async function fetchYouTube(videoUrl: string): Promise<LookupResponse> {
   return {
     ok: true, sourceType: "YouTube",
     title: data.title ?? "",
-    authors: data.author_name ?? "",
+    // YouTube oEmbed does not provide publish date; fallback to current year (user should verify upload year)
     year: new Date().getFullYear().toString(),
     url: videoUrl,
     isOrg: true,

@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { posthog } from "../lib/posthog";
 import { stagger } from "../animations/variants";
+import DOMPurify from "dompurify";
 import {
   type ReferenceListSummary, type ReferenceList, type PersistedCitation,
   fetchLists, fetchList, renameList, removeList, removeCitationFromList,
@@ -115,7 +116,7 @@ function CitationRow({
         <p
           className="text-[12px] leading-relaxed"
           style={{ color: "rgba(255,255,255,0.65)", fontFamily: "'DM Sans', sans-serif" }}
-          dangerouslySetInnerHTML={{ __html: citation.html }}
+          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citation.html) }}
         />
       </div>
     </motion.div>
@@ -363,11 +364,6 @@ export default function DashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<ReferenceListSummary | null>(null);
   const [deleting,     setDeleting]     = useState(false);
 
-  // Auth guard
-  useEffect(() => {
-    if (!authLoading && !user) navigate("/", { replace: true });
-  }, [user, authLoading, navigate]);
-
   // Fetch lists
   const loadLists = useCallback(async () => {
     if (!user) return;
@@ -381,11 +377,11 @@ export default function DashboardPage() {
 
   // Keep activeList summary fresh
   useEffect(() => {
-    if (activeList) {
-      const fresh = lists.find((l) => l.id === activeList.id);
-      if (fresh) setActiveList(fresh);
-    }
-  }, [lists]); // eslint-disable-line
+    setActiveList((current) => {
+      if (!current) return current;
+      return lists.find((l) => l.id === current.id) ?? current;
+    });
+  }, [lists]);
 
   // ── CRUD ──────────────────────────────────────────────────────────────────
 

@@ -118,6 +118,12 @@ function formatJournalArticle(f: JournalArticleData): Pick<GeneratedCitation, "i
 
 // ─── Style Export ─────────────────────────────────────────────────────────────
 
+let _idCounter = 0;
+function generateUniqueId(): number {
+  _idCounter += 1;
+  return Date.now() * 1000 + (_idCounter % 1000);
+}
+
 export const iieHarvardStyle: CitationStyle = {
   name: "IIE Harvard",
   generate(type: SourceType, formData: CitationFormData): GeneratedCitation | null {
@@ -136,7 +142,7 @@ export const iieHarvardStyle: CitationStyle = {
 
     return {
       ...partial,
-      id: Date.now(),
+      id: generateUniqueId(),
       type,
       plainText: toPlainText(partial.html),
       meta: formData,

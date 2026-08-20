@@ -69,30 +69,35 @@ self.addEventListener("message", async (event: MessageEvent<WorkerMessage>) => {
   const { text } = event.data;
 
   try {
+    const safeText = text.slice(0, 15000);
     const classifier = (await PipelineSingleton.getInstance((progress) => {
       self.postMessage({ status: "progress", data: progress });
     })) as unknown as TextClassifier;
 
-    const wholeTextScores = await classifier(text, { top_k: 2 });
+    const wholeTextScores = await classifier(safeText, { top_k: 2 });
     const wholeTextScore = getAiPercentage(wholeTextScores);
 
-    const sentences = splitIntoSentences(text);
+    const sentences = splitIntoSentences(safeText).slice(0, 100);
     const sentenceScores: SentenceScore[] = [];
 
     if (sentences.length > 0) {
       let sentenceOutputs: Array<Array<ClassificationResult>> = [];
+      const BATCH_SIZE = 50;
 
-      try {
-        const batchOutput = await classifier(sentences, { top_k: 2 });
-        if (Array.isArray(batchOutput) && batchOutput.length === sentences.length) {
-          sentenceOutputs = batchOutput;
-        } else {
-          throw new Error("Batch output was not usable");
-        }
-      } catch {
-        for (const sentence of sentences) {
-          const sentenceOutput = await classifier(sentence, { top_k: 2 });
-          sentenceOutputs.push(sentenceOutput);
+      for (let i = 0; i < sentences.length; i += BATCH_SIZE) {
+        const batch = sentences.slice(i, i + BATCH_SIZE);
+        try {
+          const batchOut = (await classifier(batch, { top_k: 2 })) as Array<Array<ClassificationResult>>;
+          if (Array.isArray(batchOut) && batchOut.length === batch.length) {
+            sentenceOutputs.push(...batchOut);
+          } else {
+            throw new Error("Batch size mismatch");
+          }
+        } catch {
+          for (const sentence of batch) {
+            const singleOut = (await classifier(sentence, { top_k: 2 })) as Array<ClassificationResult>;
+            sentenceOutputs.push(singleOut);
+          }
         }
       }
 
@@ -109,7 +114,8 @@ self.addEventListener("message", async (event: MessageEvent<WorkerMessage>) => {
       overallAiPercentage: wholeTextScore.aiPercentage,
       sentenceScores,
     });
-  } catch {
-    self.postMessage({ status: "error", error: "Failed to process text" });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to process text";
+    self.postMessage({ status: "error", error: message });
   }
 });

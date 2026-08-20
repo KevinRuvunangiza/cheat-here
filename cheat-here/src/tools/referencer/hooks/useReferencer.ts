@@ -173,8 +173,9 @@ export function useReferencer() {
     type: string; icon: string; html: string;
     plainText: string; inlineCitation: string;
   }[]) => {
+    const baseTime = Date.now() * 1000;
     const loaded: GeneratedCitation[] = persisted.map((c, i) => ({
-      id:             Date.now() + i,
+      id:             baseTime + i,
       type:           c.type as SourceType,
       icon:           c.icon,
       html:           c.html,
